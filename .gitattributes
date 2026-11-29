@@ -1,0 +1,52 @@
+# 默认：Git 自动识别文本文件并标准化换行符
+* text=auto
+
+# 源代码与项目文件
+*.cs        text diff=csharp
+*.csx       text diff=csharp
+*.xaml      text
+*.axaml     text
+*.csproj    text
+*.vbproj    text
+*.fsproj    text
+*.sln       text eol=crlf
+*.slnx      text eol=crlf
+*.props     text
+*.targets   text
+*.config    text
+*.json      text
+*.xml       text
+*.yaml      text
+*.yml       text
+*.md        text
+*.txt       text
+
+# Windows 脚本：保持 CRLF 以便 Windows 执行
+*.ps1       text eol=crlf
+*.psm1      text eol=crlf
+*.psd1      text eol=crlf
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+
+# Shell 脚本：保持 LF
+*.sh        text eol=lf
+
+# 二进制资源：禁止换行符转换与 diff
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.bmp       binary
+*.ico       binary
+*.svg       text
+*.pdf       binary
+*.zip       binary
+*.7z        binary
+*.dll       binary
+*.exe       binary
+*.pdb       binary
+*.snk       binary
+*.pfx       binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
