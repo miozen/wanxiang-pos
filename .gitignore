@@ -93,6 +93,9 @@ WanxiangPOS-Dev/
 dev-data/
 local-data/
 
+# ============ 本地工作数据（非源码） ============
+.workbuddy-ai/
+
 # ============ 操作系统 / 编辑器 ============
 Thumbs.db
 Thumbs.db:encryptable
