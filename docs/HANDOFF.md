@@ -19,8 +19,12 @@
 
 - 本地仓库已初始化，分支 `main`（稳定）/ `dev`（开发）
 - remote：`ssh://git@ssh.github.com/miozen/wanxiang-pos.git`（SSH 443，现有 ed25519 密钥）
-- 远程初始为空；`ls-remote` 认证与通信已验证
-- 初始提交 SHA：以 `git log -1 --format=%H` 为准
+- 远程初始为空；`ls-remote` 读取认证与通信已验证（退出码 0）
+- 初始提交 SHA：`36d5eb3f2f8d36bb2033f37939a4157cb931166f`（本地 `main` 与 `dev` 均指向该提交）
+- **阻塞（推送）**：现有 `id_ed25519` 是绑定 `money-pos` 的 deploy key，`git push` / `push --dry-run` 均报
+  `Permission to miozen/wanxiang-pos.git denied to deploy key`。未生成新密钥、未改用 HTTPS、未 force push。
+  需人工把该公钥（指纹 `SHA256:GvM/V1p/4AEY4pvovo76sM43xpe3lsk2aJFv1PbS75Y`）添加为该仓库的**可写 deploy key**，
+  或改用有权限的账号密钥后，再执行 `git push -u origin main` 与 `git push -u origin dev`
 - **待人工**：GitHub 仓库默认分支仍为 `master`，需在仓库 Settings 中改为 `main`
 
 ## 已知约束 / 风险

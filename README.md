@@ -42,7 +42,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
 - 远程：`ssh://git@ssh.github.com/miozen/wanxiang-pos.git`（SSH over 443）
 - SSH 主机别名 `ssh.github.com` 已在 `~/.ssh/config` 配置，使用现有 `id_ed25519` 密钥
 - 分支：`main`（稳定）、`dev`（开发）
-- GitHub 仓库当前为空，默认分支为 `master`，需人工在 GitHub 设置中改为 `main`（见 `docs/HANDOFF.md`）
+- 初始提交已在本地完成；**推送受阻**：现有密钥是 `money-pos` 的 deploy key，无权写入本仓库，需人工授权（见 `docs/HANDOFF.md`）
+- GitHub 仓库当前为空，默认分支为 `master`，需人工在 GitHub 设置中改为 `main`
 
 ## 开发规则与文档
 

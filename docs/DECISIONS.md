@@ -39,3 +39,11 @@
 - 事实：远程仓库初始为空，GitHub 侧默认分支为 `master`；本地已建立 `main` 与 `dev`。
 - 决策：不删除 `master`（远程不存在该分支）；需由用户在 GitHub 仓库设置中把默认分支改为 `main`。
 - 状态：待人工操作（2026-11-29）。
+
+## D-008 — 推送因 deploy key 权限受阻
+- 事实：`git push -u origin main` 与 `git push --dry-run origin main` 均返回
+  `Permission to miozen/wanxiang-pos.git denied to deploy key`（退出码 128）。`git ls-remote` 读取成功。
+  现有唯一密钥 `~/.ssh/id_ed25519` 是绑定 `money-pos` 的 deploy key，指纹 `SHA256:GvM/V1p/4AEY4pvovo76sM43xpe3lsk2aJFv1PbS75Y`。
+- 决策：遵守“不自动生成新密钥、不改用 HTTPS remote、不 force push”，停止推送操作并报告。
+- 待人工：将该公钥添加为 `wanxiang-pos` 的可写 deploy key（或换用有权限的账号密钥），再推送 `main` 与 `dev`。
+- 状态：阻塞中（2026-11-29）。
