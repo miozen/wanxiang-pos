@@ -2,7 +2,7 @@
 
 > 简明快照，不复制完整汇报。详细验证结果见当轮汇报与脚本输出。
 
-**快照时间**：2026-11-29（第一轮初始化结束）
+**快照时间**：2026-11-30（第一轮初始化全部完成，含推送）
 **当前任务**：序号 1「第一轮项目初始化」— 已完成
 **下一候选任务**：序号 2「旧版系统只读盘点」— 待用户确认，本轮不自动开始
 
@@ -17,15 +17,13 @@
 
 ## 仓库
 
-- 本地仓库已初始化，分支 `main`（稳定）/ `dev`（开发）
+- 本地仓库已初始化，分支 `main`（稳定）/ `dev`（开发），均已推送并跟踪远程
 - remote：`ssh://git@ssh.github.com/miozen/wanxiang-pos.git`（SSH 443，现有 ed25519 密钥）
-- 远程初始为空；`ls-remote` 读取认证与通信已验证（退出码 0）
-- 初始提交 SHA：`36d5eb3f2f8d36bb2033f37939a4157cb931166f`（本地 `main` 与 `dev` 均指向该提交）
-- **阻塞（推送）**：现有 `id_ed25519` 是绑定 `money-pos` 的 deploy key，`git push` / `push --dry-run` 均报
-  `Permission to miozen/wanxiang-pos.git denied to deploy key`。未生成新密钥、未改用 HTTPS、未 force push。
-  需人工把该公钥（指纹 `SHA256:GvM/V1p/4AEY4pvovo76sM43xpe3lsk2aJFv1PbS75Y`）添加为该仓库的**可写 deploy key**，
-  或改用有权限的账号密钥后，再执行 `git push -u origin main` 与 `git push -u origin dev`
-- **待人工**：GitHub 仓库默认分支仍为 `master`，需在仓库 Settings 中改为 `main`
+- SSH 认证身份：`Hi miozen!`（账号密钥；此前为 `Hi miozen/money-pos!` 的 deploy key，已由用户修正）
+- 远程默认分支：`main`（GitHub API 已确认 `default_branch: main`）
+- 远程分支：`main` = `454d7d2c2fc6667d169b1ac0ea9414c2b4807c5f`，`dev` = `36d5eb3f2f8d36bb2033f37939a4157cb931166f`
+- 推送方式：`git push -u origin main` / `git push -u origin dev`，均成功；未使用 force push
+- 里程碑：初始提交 `36d5eb3`，文档状态提交 `e58d72b`，忽略规则提交 `454d7d2`
 
 ## 已知约束 / 风险
 
