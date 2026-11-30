@@ -2,26 +2,33 @@
 
 > 简明快照，不复制完整汇报。正式架构见 `docs/ARCHITECTURE.md`，正式迁移契约见 `docs/MIGRATION_CONTRACT.md`。
 
-**快照时间**：2026-11-30（P0.4 正式架构与迁移契约确认结束）
-**当前任务**：P0.4「正式架构与迁移契约确认」— 已完成
-**下一候选任务**：P1「基础工程建设」— 待用户审核确认后授权开始，本轮不自动创建正式业务工程
+**快照时间**：2026-11-30（P1 中断接力与验收收尾）
+**当前任务**：P1「基础工程建设」— 已完成
+**下一候选任务**：P2「基础业务管理（纵向切片）」— 待用户审核授权，本轮不自动开始
 
-## 环境与仓库状态
+## 环境与仓库
 
-- `Test-DevEnvironment.ps1`：22 通过 / 0 失败 / 0 警告；分支模型已对齐：**GitHub 默认分支已实测指向 `refs/heads/main`**（D-007 完结），日常开发在 `dev`
-- 旧版参考仓 `D:\20_Projects\wanxiang-pos\money-pos`：`main@af946b899dfb7546b9cf836fd9b4aab0dde02081`，工作区干净，全程严格只读
-- 真实旧版备份 `MoneyPOS_备份_1791803272356.zip` 仅存于 `D:\30_Data\WanxiangPOS-Dev\migration\`（仓库外，未进 Git）
+- `Test-DevEnvironment.ps1`（pwsh 7.7.0）：通过 18 / 失败 0 / 警告 4 / 未验证 0 / 不适用 0，退出码 0；.NET SDK 10.0.404、Git 2.56.1、remote 为 SSH over 443，Git 身份 `miozen <halosvon@gmail.com>`
+- 当前分支 `dev`；本轮接力前 HEAD 为 `613e145d7bb1a69d9181c419f2d4f4aaab2fdaa5`；本轮提交 SHA 以 `git log -1 --format=%H` 为准
+- 上一工具未提交成果全部保留：正式解决方案、四核心工程、三测试工程、CI 与三份文档修改未经 reset/clean/stash 或覆盖
+- 验证结束无遗留 `WanxiangPOS` / `dotnet` 进程；冒烟数据均位于仓库外 `D:\30_Data\WanxiangPOS-Dev\test\`，未进入 Git
+- 旧版参考仓仍未修改；本轮未访问生产数据库或云服务
 
-## 本轮核心产出与关键事实
+## P1 实测验收结果
 
-- 新增正式文档：[ARCHITECTURE.md](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/ARCHITECTURE.md) 与 [MIGRATION_CONTRACT.md](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/MIGRATION_CONTRACT.md)
-- 同步更新：[CURRENT_PLAN.md](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/CURRENT_PLAN.md)（纵向切片 P1~P7 路线与 P1 具体验收标准）、[DECISIONS.md](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/DECISIONS.md)（D-007 完结、新增 D-015）、[TECHNICAL_VALIDATION.md](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/TECHNICAL_VALIDATION.md)（同步 P0.4 选型与隔离结论）
-- 定向核查结论：
-  - 真实备份 `Ver=2.2.0`（2026-10-12，统一版本号契约 `7726b87` 前）的 `flyway_schema_history` 仅执行到 `V1.0.3`（43 张建表 = 37 张有数据表 + 6 张历史空表）；
-  - 参考源码 `main@af946b8`（`v1.0.14`，2026-10-26）共 30 个 Flyway 脚本（`V1.0.0~V1.0.29`，66 张表，多出的 23 张为权益、日序列、用户名保留、会员合并与云同步表）；
-  - 新版兼容导入器契约锁定为同时支持 `V1.0.3` 与 `V1.0.29` 跨度，现场终态版本于 P6/P7 正式导出时确认
+- `dotnet build WanxiangPOS.sln -c Release`：成功，0 警告 / 0 错误
+- `dotnet test WanxiangPOS.sln -c Release --no-build --filter "Category!=RealBackup"`：Domain 12 + Integration 10 + Desktop 8 = **30/30 通过**
+- `dotnet publish ... -r win-x64 --self-contained true -o D:\30_Data\WanxiangPOS-Dev\test\p1-publish`：成功
+- 发布程序冒烟（最终数据目录 `p1-smoke-final2`）：首次启动退出码 0、`WasStoreProfileBootstrapped=true`；第二实例退出码 2 且报告 `BlockedBySingleInstance=true`；同目录再次启动退出码 0 且 `WasStoreProfileBootstrapped=false`
+- SQLite 实测：`store_profile` 1 行、迁移 `20261130101500_InitialCreate` 已应用、`journal_mode=wal`、`synchronous=2`、`integrity_check=ok`；日志含初始化完成与调度器安全停止记录
 
-## 待办 / 审核门禁
+## 本轮修复
 
-- **当前暂停**：等待用户审阅 `ARCHITECTURE.md`、`MIGRATION_CONTRACT.md` 与 `CURRENT_PLAN.md`，授权启动 **P1 基础工程建设**
-- 实体双屏、扫码枪、打印机及钱箱真机验收已延后至对应业务开发阶段（上线前必完）
+- `BackgroundSchedulerService.StopAsync` 增加 `ConfigureAwait(false)` 并实现 `IDisposable`：修复 UI 线程同步等待调度器停止造成的退出死锁，以及 `ServiceProvider.Dispose()` 因仅实现 `IAsyncDisposable` 抛异常的问题
+- 新增两项回归测试：`StopAsync` 不回投被阻塞的 UI 上下文；同步释放容器不抛异常
+
+## 待办 / 风险门禁
+
+- `Category=RealBackup` 真实备份专项测试尚未创建，按契约留待 P6；常规 CI 已预留过滤口径
+- 实体双屏、扫码枪、打印机、钱箱真机验收继续延后至对应业务阶段，上线前必完
+- 本轮未修改架构或业务契约；P2 进入前仍需用户审核授权
