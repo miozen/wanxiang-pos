@@ -8,7 +8,8 @@ public sealed record StartupRuntimeSummary(
     DatabaseInitResult DatabaseInit,
     StoreProfile StoreProfile,
     bool WasInterruptedRestoreRecovered,
-    bool WasStoreProfileBootstrapped);
+    bool WasStoreProfileBootstrapped,
+    SystemBootstrapSummary IdentityBootstrap);
 
 /// <summary>
 /// 桌面端启动初始化编排：先检查异常恢复状态 -> 执行库初始化/迁移与 WAL+FULL 核验 -> 幂等初始化默认门店档案。
@@ -20,6 +21,7 @@ public sealed class StartupRuntimeService
     private readonly IDatabaseInitializer _databaseInitializer;
     private readonly IWriteCoordinator _writeCoordinator;
     private readonly IPersistenceSessionFactory _sessionFactory;
+    private readonly SystemBootstrapService _systemBootstrapService;
     private readonly ILogger<StartupRuntimeService> _logger;
 
     public StartupRuntimeService(
@@ -28,6 +30,7 @@ public sealed class StartupRuntimeService
         IDatabaseInitializer databaseInitializer,
         IWriteCoordinator writeCoordinator,
         IPersistenceSessionFactory sessionFactory,
+        SystemBootstrapService systemBootstrapService,
         ILogger<StartupRuntimeService> logger)
     {
         _storage = storage;
@@ -35,6 +38,7 @@ public sealed class StartupRuntimeService
         _databaseInitializer = databaseInitializer;
         _writeCoordinator = writeCoordinator;
         _sessionFactory = sessionFactory;
+        _systemBootstrapService = systemBootstrapService;
         _logger = logger;
     }
 
@@ -76,15 +80,18 @@ public sealed class StartupRuntimeService
             }
         }, ct);
 
+        var identityBootstrap = await _systemBootstrapService.InitializeIdentityAsync(ct);
+
         _logger.LogInformation(
-            "万象收银运行底座初始化完成。Store={StoreName}({StoreCode}), Migration={Migration}, JournalMode={JournalMode}, Synchronous={Sync}, Bootstrapped={Bootstrapped}",
+            "万象收银运行底座初始化完成。Store={StoreName}({StoreCode}), Migration={Migration}, JournalMode={JournalMode}, Synchronous={Sync}, Bootstrapped={Bootstrapped}, AdminUserCreated={AdminUserCreated}",
             profile.StoreName,
             profile.StoreCode,
             dbInit.CurrentMigration,
             dbInit.JournalMode,
             dbInit.SynchronousMode,
-            bootstrapped);
+            bootstrapped,
+            identityBootstrap.AdminUserCreated);
 
-        return new StartupRuntimeSummary(dbInit, profile, recovered, bootstrapped);
+        return new StartupRuntimeSummary(dbInit, profile, recovered, bootstrapped, identityBootstrap);
     }
 }

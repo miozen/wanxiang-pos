@@ -112,3 +112,33 @@
 | **新旧业务等价测试** | 参考旧版 103 个测试输入与期望（计价/优惠/退款/套餐/权益/报表），随 P2~P5 逐模块落地 | 常规必跑，验证业务等价与 D-01/02/04/05 修复 + D-03 保留。 |
 | **真实备份专项测试** | 读取 `WANXIANG_DATA_ROOT\migration` 真实脱敏/本地备份执行全量解析与对账 | **与常规自动化测试及 CI 隔离**（专用 Trait / 环境变量门控，无真实数据时跳过，真实数据绝不入库）。 |
 | **Windows 真机验收** | 物理双屏定位与热插拔、实体键盘模拟扫码枪、58mm RAW 打印与钱箱弹开、断网云同步重试、热备/恢复演练 | 在对应业务阶段（尤其 P1/P3/P6/P7）按人工验收清单实机签字，**上线前必须全部完成**。 |
+
+---
+
+## 7. P2.1 账号、权限与门店配置映射（业务等价性记录）
+
+### 7.1 旧版到新版字段映射
+
+| 旧版表 / 字段 | 新版表 / 字段 | 转换规则与业务等价性 |
+| --- | --- | --- |
+| `sys_user.id` / `username` / `real_name` | `app_user.id` / `username` / `display_name` | 保留历史主键；登录账号统一 `Trim + ToLowerInvariant`；旧版重复用户名按 P6 对账规则拦截，不自动改名。 |
+| `sys_user.password` | `app_user.password_hash` | 旧版 BCrypt 哈希原样保留并以 `$2a$` / `$2b$` / `$2y$` 识别；新版账号使用 PBKDF2-SHA256；旧哈希账号必须管理员重置后登录。 |
+| `sys_user.status` / `enabled` | `app_user.enabled` | 停用语义等价；内置 `admin` 不允许停用。 |
+| `sys_user.password_change_required`（新版初始化） | `app_user.must_change_password` | 新建库初始管理员及密码重置后的账号强制改密。 |
+| `sys_role.id` / `role_code` / `role_name` / `description` | `role.id` / `role_code` / `role_name` / `description` | 仅保留一个内置 `ADMIN` 角色；旧版 `SUPER_ADMIN`、`level` 与 `ROLE_SUPER_ADMIN` 多套口径移除，统一映射为 `ADMIN`。 |
+| `sys_role.is_builtin` / `is_admin` | `role.is_builtin` / `role.is_admin` | 内置角色拥有全部权限，不依赖 `role_permission` 行；不可改名、停用或删除。 |
+| `sys_user_role.user_id` / `role_id` | `user_role.user_id` / `role_id` | 保留关联；旧版管理员角色统一映射到内置 `ADMIN`；单店去租户后不做 `tenant_id` 分区。 |
+| `sys_permission.permission` | `role_permission.permission_code` | 仅映射 `PermissionCatalog` 白名单权限码；目录外旧权限不继承，P6 导入时输出排除清单。 |
+| `sys_user_role` + `sys_role` + `sys_permission` | `CurrentUserSession.Permissions` | 登录时展开为权限快照；管理员角色按全部已知权限处理；Application 层逐次校验，界面仅控制显示。 |
+| `sys_store.id` / `store_name` / `cash_float` / `low_stock_threshold` | `store_profile.id` / `store_name` / `cash_float_amount` / `default_low_stock_threshold` | P1 已建单店档案；金额与数量继续按 `scale=2/3` 定点整数存储；P2.1 新增字段不覆盖旧值。 |
+| `sys_store.logo` / `icon` / `remark` / `contact_phone` / `address` | `store_profile.logo_path` / `icon_path` / `remark` / `contact_phone` / `address` | 资源路径保持相对路径语义；`assets/` 随新版备份一同迁移；空串归一为 `NULL`。 |
+| `sys_print_config` | `print_config` | 单店 singleton 主键固定为 `1`；抬头、电话、地址、欢迎语、页脚、自动打印与钱箱开关逐项对应。 |
+| `sys_brand_config` | `brand_config` | 品牌编码、名称与券启用标记逐项对应；品牌编码唯一且统一大写；价格矩阵与完整券规则留待 P4。 |
+| `sys_strategy` | `business_strategy` | 单店 singleton 主键固定为 `1`；低库存预警、每日备份时间、快照刷新分钟与云同步开关逐项对应；云同步实际发布端留待 P5。 |
+
+### 7.2 业务等价性边界
+
+1. 旧版权限的菜单隐藏逻辑改为“菜单可见性 + Application 层权限校验”双层控制，**实际权限校验不再仅依赖界面**。
+2. 旧版多租户、租户切换及多套管理员角色口径在 P2.1 不继承；保留员工、角色、权限与单店标识。
+3. 旧版密码哈希不在本阶段实现 BCrypt 验证，避免在未引入第三方实现时误判密码正确；兼容入口以“识别 + 强制重置”落地，P6 正式导入时按本表输出待重置账号清单。
+4. `store_profile` 增量迁移通过 `20261130110000_P21IdentityAndStoreConfig` 追加列，不重建 P1 表、不覆盖门店档案；已验证从 `20261130101500_InitialCreate` 升级保留原门店名称、备用金与库存阈值。

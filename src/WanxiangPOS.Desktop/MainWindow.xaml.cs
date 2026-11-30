@@ -1,47 +1,141 @@
 using System.Windows;
-using WanxiangPOS.Application.Abstractions;
+using WanxiangPOS.Application.System;
 using WanxiangPOS.Desktop.Pos;
+using WanxiangPOS.Desktop.Shell;
+using WanxiangPOS.Domain.Shared;
+using WanxiangPOS.Domain.System;
 
 namespace WanxiangPOS.Desktop;
 
 public partial class MainWindow : Window
 {
     private readonly PosDisplayState _displayState;
-    private readonly IBackupService _backupService;
+    private readonly BackupOperationService _backupOperationService;
+    private readonly AuthenticationService _authenticationService;
+    private readonly UserManagementService _userService;
+    private readonly RoleManagementService _roleService;
+    private readonly StoreConfigService _storeConfigService;
+    private readonly CurrentUserSession _currentUser;
     private readonly Action _refreshDisplay;
     private readonly Action _toggleCustomerPreview;
+    private readonly Action _onLogout;
 
     public MainWindow(
         PosDisplayState displayState,
-        IBackupService backupService,
+        BackupOperationService backupOperationService,
+        AuthenticationService authenticationService,
+        UserManagementService userService,
+        RoleManagementService roleService,
+        StoreConfigService storeConfigService,
+        CurrentUserSession currentUser,
         Action refreshDisplay,
-        Action toggleCustomerPreview)
+        Action toggleCustomerPreview,
+        Action onLogout)
     {
         InitializeComponent();
         _displayState = displayState;
-        _backupService = backupService;
+        _backupOperationService = backupOperationService;
+        _authenticationService = authenticationService;
+        _userService = userService;
+        _roleService = roleService;
+        _storeConfigService = storeConfigService;
+        _currentUser = currentUser;
         _refreshDisplay = refreshDisplay;
         _toggleCustomerPreview = toggleCustomerPreview;
+        _onLogout = onLogout;
         DataContext = _displayState;
+        RefreshAuthState();
+    }
+
+    public void RefreshAuthState()
+    {
+        var user = _currentUser.Current;
+        CurrentUserText.Text = user is null ? "未登录（诊断冒烟模式）" : $"当前用户：{user.DisplayName}（{user.Username}）";
+        CurrentRoleText.Text = user is null
+            ? "业务菜单按登录权限开放"
+            : user.IsAdmin
+                ? "角色：系统管理员（拥有全部权限）"
+                : user.MustChangePassword
+                    ? "角色：普通员工 · 请先修改密码"
+                    : "角色：普通员工";
+
+        var authenticated = user is not null;
+        EmployeeButton.Visibility = authenticated && MenuPermissionPolicy.CanManageUsers(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        RoleButton.Visibility = authenticated && MenuPermissionPolicy.CanManageRoles(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        StoreButton.Visibility = authenticated && MenuPermissionPolicy.CanManageStore(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        BackupButton.Visibility = authenticated && MenuPermissionPolicy.CanBackup(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        ChangePasswordButton.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
+        LogoutButton.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnRefreshMonitorClick(object sender, RoutedEventArgs e)
-    {
-        _refreshDisplay();
-    }
+        => _refreshDisplay();
 
     private void OnToggleCustomerPreviewClick(object sender, RoutedEventArgs e)
+        => _toggleCustomerPreview();
+
+    private void OnEmployeeClick(object sender, RoutedEventArgs e)
     {
-        _toggleCustomerPreview();
+        GuardAuthenticated();
+        new UserManagementWindow(_userService, _currentUser) { Owner = this }.ShowDialog();
+    }
+
+    private void OnRoleClick(object sender, RoutedEventArgs e)
+    {
+        GuardAuthenticated();
+        new RoleManagementWindow(_roleService, _currentUser) { Owner = this }.ShowDialog();
+    }
+
+    private void OnStoreClick(object sender, RoutedEventArgs e)
+    {
+        GuardAuthenticated();
+        new StoreConfigWindow(_storeConfigService, _currentUser) { Owner = this }.ShowDialog();
+    }
+
+    private void OnChangePasswordClick(object sender, RoutedEventArgs e)
+    {
+        var user = _currentUser.Current;
+        if (user is null)
+        {
+            GuardAuthenticated();
+            return;
+        }
+
+        new ChangePasswordWindow(_authenticationService, user.Id, forced: user.MustChangePassword)
+        {
+            Owner = this
+        }.ShowDialog();
+        RefreshAuthState();
+    }
+
+    private void OnLogoutClick(object sender, RoutedEventArgs e)
+    {
+        _authenticationService.Logout();
+        RefreshAuthState();
+        _onLogout();
+        Close();
     }
 
     private async void OnCreateBackupClick(object sender, RoutedEventArgs e)
     {
-        CreateBackupButton.IsEnabled = false;
+        GuardAuthenticated();
+        BackupButton.IsEnabled = false;
         try
         {
-            var result = await _backupService.CreateBackupAsync(kind: "Manual");
+            var result = await _backupOperationService.CreateManualBackupAsync();
             ActionStatusText.Text = $"热备成功：{result.ArchivePath}（包含 {result.Manifest.Files.Count} 个校验文件）";
+        }
+        catch (BusinessException ex)
+        {
+            ActionStatusText.Text = $"热备失败：{ex.Message}";
         }
         catch (Exception ex)
         {
@@ -49,7 +143,21 @@ public partial class MainWindow : Window
         }
         finally
         {
-            CreateBackupButton.IsEnabled = true;
+            BackupButton.IsEnabled = true;
+        }
+    }
+
+    private void GuardAuthenticated()
+    {
+        try
+        {
+            _currentUser.EnsureAuthenticated();
+        }
+        catch (BusinessException)
+        {
+            ActionStatusText.Text = "请先登录后再执行业务操作。";
+            _onLogout();
+            Close();
         }
     }
 }

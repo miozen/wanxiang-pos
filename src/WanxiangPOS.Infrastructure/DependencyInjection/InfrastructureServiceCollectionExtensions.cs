@@ -43,6 +43,13 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<IPersistenceSessionFactory, EfPersistenceSessionFactory>();
         services.AddSingleton<IBackupService, BackupService>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<CurrentUserSession>();
+        services.AddSingleton<SystemBootstrapService>();
+        services.AddSingleton<AuthenticationService>();
+        services.AddSingleton<UserManagementService>();
+        services.AddSingleton<RoleManagementService>();
+        services.AddSingleton<StoreConfigService>();
+        services.AddSingleton<BackupOperationService>();
         services.AddSingleton<StartupRuntimeService>();
 
         return services;

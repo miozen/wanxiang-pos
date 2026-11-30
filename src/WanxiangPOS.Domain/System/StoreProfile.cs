@@ -15,6 +15,11 @@ public sealed class StoreProfile
     public string StoreName { get; private set; } = DefaultStoreName;
     public decimal CashFloatAmount { get; private set; }
     public decimal DefaultLowStockThreshold { get; private set; }
+    public string? LogoPath { get; private set; }
+    public string? IconPath { get; private set; }
+    public string? Remark { get; private set; }
+    public string? ContactPhone { get; private set; }
+    public string? Address { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
 
@@ -58,5 +63,41 @@ public sealed class StoreProfile
         CashFloatAmount = normalizedCash;
         DefaultLowStockThreshold = normalizedThreshold;
         UpdatedAtUtc = utcNow;
+    }
+
+    public void UpdateStoreInfo(
+        string storeName,
+        string? logoPath,
+        string? iconPath,
+        string? remark,
+        string? contactPhone,
+        string? address,
+        DateTime utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(storeName) || storeName.Trim().Length > 128)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "门店名称不能为空且不得超过 128 个字符。");
+        }
+
+        StoreName = storeName.Trim();
+        LogoPath = NormalizeOptional(logoPath, 256);
+        IconPath = NormalizeOptional(iconPath, 256);
+        Remark = NormalizeOptional(remark, 512);
+        ContactPhone = NormalizeOptional(contactPhone, 64);
+        Address = NormalizeOptional(address, 256);
+        UpdatedAtUtc = utcNow;
+    }
+
+    private static string? NormalizeOptional(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength
+            ? trimmed
+            : throw new BusinessException(BizErrorCode.ValidationFailed, $"输入内容不得超过 {maxLength} 个字符。");
     }
 }

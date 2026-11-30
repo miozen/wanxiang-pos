@@ -22,6 +22,7 @@ public partial class App : System.Windows.Application
     private ServiceProvider? _serviceProvider;
     private BackgroundSchedulerService? _scheduler;
     private MainWindow? _mainWindow;
+    private LoginWindow? _loginWindow;
     private CustomerDisplayWindow? _customerWindow;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -88,23 +89,25 @@ public partial class App : System.Windows.Application
                 ? "已从上次中断恢复回退并就绪"
                 : "数据库与运行底座就绪";
 
-            var backupService = _serviceProvider.GetRequiredService<IBackupService>();
-            _mainWindow = new MainWindow(
-                displayState,
-                backupService,
-                RefreshCustomerDisplayWindow,
-                ToggleCustomerDisplayPreview);
-            MainWindow = _mainWindow;
-
-            RefreshCustomerDisplayWindow();
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
             _scheduler = _serviceProvider.GetRequiredService<BackgroundSchedulerService>();
             _scheduler.Start();
 
-            _mainWindow.Show();
+            var smokeMode = !string.IsNullOrWhiteSpace(launchOptions.SmokeReportPath);
+            if (smokeMode)
+            {
+                _mainWindow = BuildMainWindow();
+                MainWindow = _mainWindow;
+                _mainWindow.Show();
+                RefreshCustomerDisplayWindow();
+            }
+            else
+            {
+                ShowLoginWindow();
+            }
 
-            if (!string.IsNullOrWhiteSpace(launchOptions.SmokeReportPath))
+            if (smokeMode)
             {
                 if (launchOptions.SmokeHoldMs > 0)
                 {
@@ -112,7 +115,7 @@ public partial class App : System.Windows.Application
                 }
 
                 var monitors = MonitorLayoutService.GetMonitors();
-                WriteSmokeReport(launchOptions.SmokeReportPath, new
+                WriteSmokeReport(launchOptions.SmokeReportPath!, new
                 {
                     BlockedBySingleInstance = false,
                     StartedAt = DateTimeOffset.Now.ToString("O"),
@@ -125,6 +128,8 @@ public partial class App : System.Windows.Application
                     summary.StoreProfile.StoreName,
                     summary.WasStoreProfileBootstrapped,
                     summary.WasInterruptedRestoreRecovered,
+                    AdminRoleCreated = summary.IdentityBootstrap.AdminRoleCreated,
+                    AdminUserCreated = summary.IdentityBootstrap.AdminUserCreated,
                     summary.DatabaseInit.JournalMode,
                     summary.DatabaseInit.SynchronousMode,
                     summary.DatabaseInit.CurrentMigration,
@@ -272,6 +277,55 @@ public partial class App : System.Windows.Application
         _customerWindow.Width = Math.Max(320, bottomRight.X - topLeft.X);
         _customerWindow.Height = Math.Max(240, bottomRight.Y - topLeft.Y);
         displayState.IsManualPreviewOpen = true;
+    }
+
+    private MainWindow BuildMainWindow()
+    {
+        if (_serviceProvider is null)
+        {
+            throw new InvalidOperationException("服务容器尚未初始化。");
+        }
+
+        return new MainWindow(
+            _serviceProvider.GetRequiredService<PosDisplayState>(),
+            _serviceProvider.GetRequiredService<BackupOperationService>(),
+            _serviceProvider.GetRequiredService<AuthenticationService>(),
+            _serviceProvider.GetRequiredService<UserManagementService>(),
+            _serviceProvider.GetRequiredService<RoleManagementService>(),
+            _serviceProvider.GetRequiredService<StoreConfigService>(),
+            _serviceProvider.GetRequiredService<CurrentUserSession>(),
+            RefreshCustomerDisplayWindow,
+            ToggleCustomerDisplayPreview,
+            ShowLoginWindow);
+    }
+
+    private void ShowLoginWindow()
+    {
+        if (_serviceProvider is null)
+        {
+            return;
+        }
+
+        _mainWindow?.Close();
+        _mainWindow = null;
+
+        _loginWindow = new LoginWindow(
+            _serviceProvider.GetRequiredService<AuthenticationService>(),
+            _serviceProvider.GetRequiredService<CurrentUserSession>(),
+            ShowMainWindow);
+        MainWindow = _loginWindow;
+        _loginWindow.Show();
+    }
+
+    private void ShowMainWindow()
+    {
+        _loginWindow?.Close();
+        _loginWindow = null;
+
+        _mainWindow = BuildMainWindow();
+        MainWindow = _mainWindow;
+        _mainWindow.Show();
+        RefreshCustomerDisplayWindow();
     }
 
     private void ShowFatalErrorAndExit(string title, string message, string? smokeReportPath, int exitCode)

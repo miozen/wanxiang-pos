@@ -1,0 +1,26 @@
+using WanxiangPOS.Application.System;
+using WanxiangPOS.Domain.System;
+
+namespace WanxiangPOS.Desktop.Shell;
+
+/// <summary>
+/// 菜单可见性规则。仅负责展示；实际业务入口仍由 Application 层逐次校验权限。
+/// </summary>
+public static class MenuPermissionPolicy
+{
+    public static bool CanManageUsers(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.UserView) ||
+        session.HasPermission(PermissionCatalog.UserEdit) ||
+        session.HasPermission(PermissionCatalog.UserResetPassword);
+
+    public static bool CanManageRoles(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.RoleView) ||
+        session.HasPermission(PermissionCatalog.RoleEdit);
+
+    public static bool CanManageStore(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.StoreView) ||
+        session.HasPermission(PermissionCatalog.StoreEdit);
+
+    public static bool CanBackup(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.BackupCreate);
+}

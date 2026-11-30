@@ -2,9 +2,9 @@
 
 > 简明快照，不复制完整汇报。正式架构见 `docs/ARCHITECTURE.md`，正式迁移契约见 `docs/MIGRATION_CONTRACT.md`。
 
-**快照时间**：2026-11-30（P1 中断接力与验收收尾）
-**当前任务**：P1「基础工程建设」— 已完成
-**下一候选任务**：P2「基础业务管理（纵向切片）」— 待用户审核授权，本轮不自动开始
+**快照时间**：2026-11-30（P2.1 登录认证、员工账号、角色权限及门店配置）
+**当前任务**：P2.1 — 已完成实现与本地验证，等待人工验收
+**下一候选任务**：P2.2 — 待用户审核授权，本轮不自动开始
 
 ## 环境与仓库
 
@@ -22,6 +22,12 @@
 - 发布程序冒烟（最终数据目录 `p1-smoke-final2`）：首次启动退出码 0、`WasStoreProfileBootstrapped=true`；第二实例退出码 2 且报告 `BlockedBySingleInstance=true`；同目录再次启动退出码 0 且 `WasStoreProfileBootstrapped=false`
 - SQLite 实测：`store_profile` 1 行、迁移 `20261130101500_InitialCreate` 已应用、`journal_mode=wal`、`synchronous=2`、`integrity_check=ok`；日志含初始化完成与调度器安全停止记录
 
+## P1 正式验收同步（2026-11-30 用户确认）
+
+- 本地自动化测试 30/30 通过；GitHub Actions `46342171319` 状态 Success（分支 `dev`，提交 `728b5d0`，总时长 1m23s，1 条 Node 20 弃用非阻塞提示）
+- Self-contained 发布及人工验收全部通过；P1 正式验收结论生效
+- 顺带复核：4 项环境警告为 3 项 `WANXIANG_*` 已持久化但当前进程未继承 + 1 项可选 nvm/Node 非 WPF 依赖，均非阻塞；数据库热备 4 项集成测试、迁移失败保护、四工程引用边界与调度器同步释放安全性均已由 30 项测试覆盖并通过，未发现需修复的实际问题
+
 ## 本轮修复
 
 - `BackgroundSchedulerService.StopAsync` 增加 `ConfigureAwait(false)` 并实现 `IDisposable`：修复 UI 线程同步等待调度器停止造成的退出死锁，以及 `ServiceProvider.Dispose()` 因仅实现 `IAsyncDisposable` 抛异常的问题
@@ -31,4 +37,36 @@
 
 - `Category=RealBackup` 真实备份专项测试尚未创建，按契约留待 P6；常规 CI 已预留过滤口径
 - 实体双屏、扫码枪、打印机、钱箱真机验收继续延后至对应业务阶段，上线前必完
-- 本轮未修改架构或业务契约；P2 进入前仍需用户审核授权
+- P1 验收结论已同步；P2 进入授权已在 P2.1 用户指令中生效
+
+---
+
+## P2.1 实现与验证快照（2026-11-30）
+
+- **业务闭环**：新增登录窗口、首登强制改密、主窗口权限菜单、员工账号管理、角色权限管理、门店基础/打印/品牌/经营策略配置、退出登录与重新登录。
+- **安全实现**：PBKDF2-SHA256 密码哈希；旧版 BCrypt 哈希识别并强制重置；密码不明文落盘/写日志；权限码白名单；Application 层逐次权限校验，界面仅控制显示；内置 `admin` 与 `ADMIN` 角色不可删除/停用/改名，最后一个启用管理员不可停用。
+- **持久化**：新增 `20261130110000_P21IdentityAndStoreConfig` 增量迁移，追加 `app_user`、`role`、`user_role`、`role_permission`、`print_config`、`brand_config`、`business_strategy` 及 `store_profile` 新字段；P1 库升级不覆盖门店档案。
+- **迁移映射**：旧版用户/角色/权限/门店/打印/品牌/策略字段映射与业务等价性边界已写入 `docs/MIGRATION_CONTRACT.md` 第 7 节。
+- **本地验证**：`dotnet build WanxiangPOS.sln -c Release` 0 警告 0 错误；`dotnet test ... --filter "Category!=RealBackup"` 共 **45/45 通过**（Domain 19、Integration 16、Desktop 10）。
+- **自包含验证**：`win-x64 --self-contained true` 发布成功；`p21-smoke-1` 首次启动退出码 0，`AdminRoleCreated=true`、`AdminUserCreated=true`、当前迁移为 `20261130110000_P21IdentityAndStoreConfig`；第二实例退出码 2 且 `BlockedBySingleInstance=true`；保持运行的同目录启动退出码 0 且 `WasStoreProfileBootstrapped=false`、`AdminUserCreated=false`。
+- **数据库核验**：`integrity_check=ok`；`app_user=1`、`role=1`、`user_role=1`、`print_config=1`、`business_strategy=1`；`admin` 密码哈希为 `$wx-pbkdf2$v1$100000...`，日志中未出现初始密码明文。
+- **GitHub Actions**：以本轮 `dev` 提交推送后的运行结果为准，推送完成后补记运行 ID 与状态。
+
+## P2.1 人工验收清单
+
+1. 首次启动使用初始管理员 `admin` / `Admin@12345` 登录，系统必须强制进入改密界面；改为符合策略的密码后使用新密码重新登录并通过。
+2. 使用错误密码、停用账号登录必须被拒绝；旧版 BCrypt 哈希账号在未重置前不得登录。
+3. 管理员新增员工账号并分配角色；重复账号、非法账号、弱密码必须被拒绝；新增账号首次登录必须改密。
+4. 管理员停用普通员工后该账号无法登录；停用内置 `admin` 或最后一个启用管理员必须被拒绝。
+5. 新增角色并仅授予“查看门店配置”；使用该角色账号登录后仅能看到门店配置菜单，直接触发员工管理、角色权限或热备操作必须被拒绝。
+6. 修改角色权限后，使用对应用户退出并重新登录，菜单与业务操作权限必须一致。
+7. 修改门店基础信息、小票打印配置、经营策略及品牌策略，重启程序后配置必须保留。
+8. 在 P1 既有数据库目录上启动新版，门店名称、备用金与库存阈值必须保留，迁移版本升级到 `20261130110000_P21IdentityAndStoreConfig`。
+9. 创建热备快照成功后应生成带 SHA-256 清单的 ZIP；无 `BackupCreate` 权限账号不得执行。
+10. 退出登录后不得沿用上一用户身份；重新登录后身份与权限按新账号重建。
+
+## P2.1 待办 / 风险门禁
+
+- `Category=RealBackup` 真实备份专项测试仍按契约留待 P6。
+- 实体双屏、扫码枪、打印机、钱箱真机验收继续延后至对应业务阶段，上线前必完。
+- 未开发商品、库存、会员档案与收银交易模块；不自动进入 P2.2。

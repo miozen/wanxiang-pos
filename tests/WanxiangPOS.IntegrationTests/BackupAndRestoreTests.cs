@@ -53,7 +53,7 @@ public sealed class BackupAndRestoreTests : IDisposable
         Assert.True(File.Exists(created.ArchivePath));
         Assert.Contains("WanxiangPOS_Backup_", Path.GetFileName(created.ArchivePath));
         Assert.Equal("WanxiangPOS", created.Manifest.AppName);
-        Assert.Equal("20261130101500_InitialCreate", created.Manifest.DbMigrationVersion);
+        Assert.Equal("20261130110000_P21IdentityAndStoreConfig", created.Manifest.DbMigrationVersion);
         Assert.Contains(created.Manifest.Files, f => f.RelativePath == "wanxiang.db");
         Assert.Contains(created.Manifest.Files, f => f.RelativePath == "assets/logo.png");
 

@@ -1,0 +1,49 @@
+namespace WanxiangPOS.Domain.System;
+
+/// <summary>
+/// 单店权限码目录。权限码同时用于菜单可见性、按钮可用性与 Application 层业务校验。
+/// 旧版 sys_permission.permission 码在 P6 导入时映射到本目录，目录外旧权限不继承。
+/// </summary>
+public static class PermissionCatalog
+{
+    public const string UserView = "system.user.view";
+    public const string UserEdit = "system.user.edit";
+    public const string UserResetPassword = "system.user.resetPassword";
+    public const string RoleView = "system.role.view";
+    public const string RoleEdit = "system.role.edit";
+    public const string StoreView = "system.store.view";
+    public const string StoreEdit = "system.store.edit";
+    public const string BackupCreate = "system.backup.create";
+
+    /// <summary>为 P3 收银台预留，本切片不建设对应界面或业务。</summary>
+    public const string PosCashier = "pos.cashier";
+
+    public static readonly IReadOnlyList<string> AllCodes =
+    [
+        UserView,
+        UserEdit,
+        UserResetPassword,
+        RoleView,
+        RoleEdit,
+        StoreView,
+        StoreEdit,
+        BackupCreate,
+        PosCashier
+    ];
+
+    public static bool IsKnown(string code) => !string.IsNullOrWhiteSpace(code) && AllCodes.Contains(code, StringComparer.Ordinal);
+
+    public static string GetDisplayName(string code) => code switch
+    {
+        UserView => "查看员工账号",
+        UserEdit => "新增和编辑员工账号",
+        UserResetPassword => "重置员工密码",
+        RoleView => "查看角色权限",
+        RoleEdit => "维护角色权限",
+        StoreView => "查看门店配置",
+        StoreEdit => "维护门店配置",
+        BackupCreate => "创建数据热备",
+        PosCashier => "进入收银台",
+        _ => code
+    };
+}
