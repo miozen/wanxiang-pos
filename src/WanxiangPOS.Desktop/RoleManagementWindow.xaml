@@ -37,7 +37,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="编码" Binding="{Binding RoleCode}" Width="100" />
                         <DataGridTextColumn Header="名称" Binding="{Binding RoleName}" Width="*" />
-                        <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled}" Width="60" />
+                        <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled, Mode=OneWay}" Width="60" />
                     </DataGrid.Columns>
                 </DataGrid>
 

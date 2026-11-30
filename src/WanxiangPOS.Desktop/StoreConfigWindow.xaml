@@ -89,7 +89,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="品牌编码" Binding="{Binding BrandCode}" Width="180" />
                             <DataGridTextColumn Header="品牌名称" Binding="{Binding BrandName}" Width="*" />
-                            <DataGridCheckBoxColumn Header="券启用" Binding="{Binding CouponEnabled}" Width="80" />
+                            <DataGridCheckBoxColumn Header="券启用" Binding="{Binding CouponEnabled, Mode=OneWay}" Width="80" />
                         </DataGrid.Columns>
                     </DataGrid>
 

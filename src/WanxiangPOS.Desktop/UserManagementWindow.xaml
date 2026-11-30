@@ -30,8 +30,8 @@
                 <DataGridTextColumn Header="登录账号" Binding="{Binding Username}" Width="160" />
                 <DataGridTextColumn Header="姓名" Binding="{Binding DisplayName}" Width="140" />
                 <DataGridTextColumn Header="角色" Binding="{Binding RoleCodesText}" Width="*" />
-                <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled}" Width="70" />
-                <DataGridCheckBoxColumn Header="待改密" Binding="{Binding MustChangePassword}" Width="80" />
+                <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled, Mode=OneWay}" Width="70" />
+                <DataGridCheckBoxColumn Header="待改密" Binding="{Binding MustChangePassword, Mode=OneWay}" Width="80" />
                 <DataGridTextColumn Header="最近登录" Binding="{Binding LastLoginText}" Width="170" />
             </DataGrid.Columns>
         </DataGrid>
