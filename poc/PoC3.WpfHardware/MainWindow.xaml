@@ -1,0 +1,93 @@
+<Window x:Class="PoC3.WpfHardware.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="万象收银系统 - PoC-3 WPF 与外设集成验证" Height="680" Width="1020"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Loaded="Window_Loaded">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏：显示器拓扑与模式状态 -->
+        <Border Grid.Row="0" Background="#F1F5F9" Padding="12" CornerRadius="8" Margin="0,0,0,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="重新探测显示器" Padding="10,4" Margin="0,0,8,0" Click="BtnRefreshDisplays_Click"/>
+                    <Button Content="预览/开关副屏窗口" Padding="10,4" Click="BtnToggleCustomerPreview_Click"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="主副屏拓扑与进程内同步验证" FontWeight="Bold" FontSize="15"/>
+                    <TextBlock Text="{Binding DisplayTopologySummary}" Foreground="#334155" Margin="0,4,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 中部：购物车 + 硬件测试区 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="1.2*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="收银列表（快捷键：↑/↓ 选行，+/- 改数量，空格打开结算，Esc 回焦扫码框）" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ListView x:Name="CartListView" Grid.Row="1" ItemsSource="{Binding CartLines}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" FontSize="15">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="商品名称" Width="220" DisplayMemberBinding="{Binding GoodsName}"/>
+                                <GridViewColumn Header="单价" Width="90" DisplayMemberBinding="{Binding UnitPrice, StringFormat=￥{0:F2}}"/>
+                                <GridViewColumn Header="数量" Width="70" DisplayMemberBinding="{Binding Quantity}"/>
+                                <GridViewColumn Header="小计" Width="100" DisplayMemberBinding="{Binding SubTotal, StringFormat=￥{0:F2}}"/>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="加购示例商品A (￥12.50)" Padding="10,6" Margin="0,0,8,0" Click="BtnAddSampleA_Click"/>
+                        <Button Content="模拟现金结账 (收￥50)" Padding="10,6" Margin="0,0,8,0" Click="BtnCashPay_Click"/>
+                        <Button Content="清空重置 (IDLE)" Padding="10,6" Click="BtnReset_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="12">
+                <StackPanel>
+                    <TextBlock Text="Windows 打印队列 &amp; 钱箱控制" FontWeight="Bold" FontSize="15" Margin="0,0,0,8"/>
+                    <TextBlock Text="选择 Windows 打印队列：" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="PrinterComboBox" DisplayMemberPath="Name" Margin="0,0,0,10"/>
+                    <Button Content="刷新打印队列" Padding="8,5" Margin="0,0,0,8" Click="BtnRefreshPrinters_Click"/>
+                    <Button Content="打印 58mm 测试小票 (RAW ESC/POS)" Padding="8,6" Margin="0,0,0,8" Click="BtnPrintSample_Click"/>
+                    <Button Content="仅发送开钱箱指令 (ESC p)" Padding="8,6" Margin="0,0,0,12" Click="BtnOpenDrawer_Click"/>
+
+                    <TextBlock Text="操作与硬件日志：" FontWeight="SemiBold" Margin="0,4,0,4"/>
+                    <TextBox x:Name="LogTextBox" Height="220" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 底栏：常驻扫码框 + 应收统计 -->
+        <Border Grid.Row="2" Background="#0F172A" Padding="14" CornerRadius="8" Margin="0,12,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="应收：" Foreground="#94A3B8" FontSize="18" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding FinalPayAmount, StringFormat=￥{0:F2}}" Foreground="#FBBF24" FontSize="26" FontWeight="Bold" Margin="6,0,18,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="找零：" Foreground="#94A3B8" FontSize="18" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding ChangeAmount, StringFormat=￥{0:F2}}" Foreground="#4ADE80" FontSize="26" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="扫码枪输入：" Foreground="#F8FAFC" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="ScanTextBox" Width="280" Height="34" FontSize="16" VerticalContentAlignment="Center" KeyDown="ScanTextBox_KeyDown"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
