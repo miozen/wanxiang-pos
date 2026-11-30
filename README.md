@@ -1,6 +1,6 @@
 # 万象收银系统（wanxiang-pos）
 
-> 状态：第一轮项目初始化完成。尚未创建业务工程，尚未进行旧版源码审查或迁移设计。
+> 状态：P0.2 开发环境收口、审查复核与迁移方案收敛完成（尚未创建正式业务工程，待进入 P0.3 关键技术验证）。
 
 新版项目仓库，用于长期维护万象收银系统的开发环境、规则、脚本与后续业务工程。
 旧版参考项目位于 `D:\20_Projects\wanxiang-pos\money-pos`，**严格只读**。
@@ -23,26 +23,28 @@
 | `WANXIANG_LEGACY_ROOT` | `D:\20_Projects\wanxiang-pos\money-pos` |
 | `WANXIANG_DATA_ROOT` | `D:\30_Data\WanxiangPOS-Dev` |
 
-变更环境变量后需重新打开终端才会在新进程中生效。
+初始化脚本会将以上变量持久化写入 Windows 用户级环境变量（`HKCU:\Environment`），并同步至当前进程；重新启动终端或桌面应用后会自动继承。若在已有终端窗口中执行并希望立即在当前会话生效，可使用点源方式执行（`. .\scripts\Initialize-DevEnvironment.ps1`）。
 
-## 脚本
+## 脚本（要求 PowerShell 7）
+
+本项目环境脚本统一使用 **PowerShell 7（`pwsh >= 7.0`）**，不要求兼容 Windows PowerShell 5.1。
 
 ```powershell
 # 初始化环境（可重复执行；不会删除数据，不覆盖未确认的设置）
-powershell -ExecutionPolicy Bypass -File .\scripts\Initialize-DevEnvironment.ps1
+pwsh -ExecutionPolicy Bypass -File .\scripts\Initialize-DevEnvironment.ps1
 
-# 检查环境（只读；结果分通过 / 失败 / 警告 / 未验证）
-powershell -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
+# 检查环境（只读；结果分通过 / 失败 / 警告 / 未验证 / 不适用）
+pwsh -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
 ```
 
-存在“失败”时检查脚本退出码为 1，否则为 0。
+存在“失败”时检查脚本退出码为 1，否则为 0（“警告”“未验证”“不适用”不掩盖也不计为失败）。
 
 ## Git 与远程
 
 - 远程：`ssh://git@ssh.github.com/miozen/wanxiang-pos.git`（SSH over 443）
-- SSH 主机别名 `ssh.github.com` 已在 `~/.ssh/config` 配置，使用现有 `id_ed25519` 密钥
+- SSH 主机别名 `ssh.github.com` 已在 `~/.ssh/config` 配置（`HostName ssh.github.com`、`Port 443`、`User git`），复用现有 `id_ed25519_github` 密钥（`IdentitiesOnly yes`，请勿提交或记录私钥内容）
 - 分支：`main`（稳定）、`dev`（开发）
-- GitHub 仓库当前为空，默认分支为 `master`，需人工在 GitHub 设置中改为 `main`（见 `docs/HANDOFF.md`）
+- GitHub 仓库默认分支仍为 `master`，需人工在 GitHub 仓库设置中改为 `main`（见 `docs/DECISIONS.md` D-007）
 
 ## 开发规则与文档
 
@@ -50,10 +52,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
 - `docs/CURRENT_PLAN.md`：当前任务顺序与状态
 - `docs/HANDOFF.md`：简明交接快照
 - `docs/DECISIONS.md`：已确认决策记录
+- `docs/MIGRATION_REVIEW.md`：旧版基线审查复核与收敛迁移方案
 
 开始任何任务前请先阅读上述文档。
 
-## 已知环境说明
+## 可选工具说明（nvm 与 Node.js）
 
-Node.js 当前由 WorkBuddy 自带二进制提供（v22.22.2），系统另有 Node v24.14.0；
-**未检测到 nvm**，因此没有通过 nvm 切换版本的能力。本轮不创建 Node 工程、不安装 npm 包。
+本机已安装 `Author Software\nvm`（v2.1.0-beta.17，`NVM_HOME = C:\Users\zen\AppData\Local\Author Software\nvm`），当前默认由 nvm 托管 Node.js `v22.23.5` 与 npm `10.9.9`（路径 `C:\Users\zen\AppData\Local\Author Software\nvm\.nodejs\node.exe`）。
+Node.js 暂不作为新版 WPF 桌面端正式运行依赖，仅在检查脚本中作为可选工具标注。

@@ -1,12 +1,14 @@
+﻿#Requires -Version 7.0
 <#
 .SYNOPSIS
     万象收银系统 - 开发环境检查脚本（只读，不修改环境）。
 .DESCRIPTION
-    检查 Windows、PowerShell、.NET SDK、WPF 模板、Git、NuGet、环境变量、
-    路径及数据目录可写性。结果分为：通过 / 失败 / 警告 / 未验证。
-    退出码：存在“失败”时为 1，否则为 0；“警告”与“未验证”不影响退出码。
+    检查 Windows、PowerShell 7、.NET SDK、WPF 模板、Git、Git 身份、SSH 443 remote、
+    NuGet、环境变量（User 持久化与当前进程继承）、路径、隔离、数据目录可写性，以及可选工具（nvm / Node.js）。
+    结果分为：通过 / 失败 / 警告 / 未验证 / 不适用。
+    退出码：存在“失败”时为 1，否则为 0；“警告”“未验证”与“不适用”不掩盖也不伪装通过。
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
+    pwsh -ExecutionPolicy Bypass -File .\scripts\Test-DevEnvironment.ps1
 #>
 [CmdletBinding()]
 param()
@@ -58,25 +60,39 @@ catch {
     Add-Result '操作系统' '未验证' ('无法读取操作系统信息: ' + $_.Exception.Message)
 }
 
-# ---- 2. PowerShell ----
+# ---- 2. PowerShell 7 ----
 try {
     $psv = $PSVersionTable.PSVersion
-    if ($psv.Major -ge 5) {
-        Add-Result 'PowerShell' '通过' ("$($psv) (Edition: $($PSEdition))")
+    if ($psv.Major -ge 7 -and $PSVersionTable.PSEdition -eq 'Core') {
+        Add-Result 'PowerShell 7' '通过' ("$psv (Edition: $($PSVersionTable.PSEdition))")
     }
     else {
-        Add-Result 'PowerShell' '失败' ("版本过低: $psv，要求 >= 5.1")
+        Add-Result 'PowerShell 7' '失败' ("当前为 $psv ($($PSVersionTable.PSEdition))，项目要求 PowerShell 7 (>= 7.0)")
     }
 }
 catch {
-    Add-Result 'PowerShell' '未验证' ('无法读取版本: ' + $_.Exception.Message)
+    Add-Result 'PowerShell 7' '未验证' ('无法读取版本: ' + $_.Exception.Message)
 }
 
 # ---- 3. .NET SDK ----
 $sdkRaw = Get-CommandVersion -CommandName 'dotnet' -CommandArgs @('--version')
 if ($sdkRaw) {
     $sdks = (Get-CommandVersion -CommandName 'dotnet' -CommandArgs @('--list-sdks') 2>&1) -replace "`r?`n", '; '
-    Add-Result '.NET SDK' '通过' ("dotnet $sdkRaw；已安装 SDK: $sdks")
+    $globalJsonPath = Join-Path $PSScriptRoot '..\global.json'
+    $expectedSdk = $null
+    if (Test-Path -LiteralPath $globalJsonPath) {
+        try {
+            $gj = Get-Content -LiteralPath $globalJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $expectedSdk = $gj.sdk.version
+        }
+        catch {}
+    }
+    if ($expectedSdk -and $sdkRaw -ne $expectedSdk) {
+        Add-Result '.NET SDK' '警告' ("当前 dotnet $sdkRaw，与 global.json 期望 $expectedSdk 不完全一致；已安装 SDK: $sdks")
+    }
+    else {
+        Add-Result '.NET SDK' '通过' ("dotnet $sdkRaw；已安装 SDK: $sdks")
+    }
 }
 else {
     Add-Result '.NET SDK' '失败' 'dotnet 命令不可用或执行失败'
@@ -85,11 +101,11 @@ else {
 # ---- 4. WPF 模板 ----
 try {
     $wpfOut = & dotnet new list wpf 2>&1 | Out-String
-    if ($LASTEXITCODE -eq 0 -and $wpfOut -match '(?i)wpf') {
+    if ($LASTEXITCODE -eq 0 -and $wpfOut -match '(?i)\bwpf\b') {
         Add-Result 'WPF 模板' '通过' 'dotnet new list wpf 检测到 WPF 项目模板'
     }
     else {
-        Add-Result 'WPF 模板' '警告' '未在 dotnet new list 中检测到 WPF 模板（详见手动检查）'
+        Add-Result 'WPF 模板' '失败' '未在 dotnet new list 中检测到 WPF 模板'
     }
 }
 catch {
@@ -105,22 +121,64 @@ else {
     Add-Result 'Git' '失败' 'git 命令不可用或执行失败'
 }
 
-# ---- 6. Git 用户身份（检查但不修改） ----
+# ---- 6. Git 用户身份（准确读取配置来源，不修改） ----
 try {
-    $gname = & git config --get user.name 2>$null
-    $gmail = & git config --get user.email 2>$null
-    if ($gname -and $gmail) {
-        Add-Result 'Git 用户身份' '通过' "name=$gname, email=$gmail（全局配置，未修改）"
+    $nameLine  = (& git config --show-origin --get user.name 2>$null | Select-Object -First 1)
+    $emailLine = (& git config --show-origin --get user.email 2>$null | Select-Object -First 1)
+    $envName   = $env:GIT_AUTHOR_NAME
+    $envEmail  = $env:GIT_AUTHOR_EMAIL
+
+    if ($nameLine -and $emailLine) {
+        $nParts = $nameLine -split "`t", 2
+        $eParts = $emailLine -split "`t", 2
+        Add-Result 'Git 用户身份' '通过' ("name=$($nParts[1]) ($($nParts[0])), email=$($eParts[1]) ($($eParts[0]))")
+    }
+    elseif ($envName -and $envEmail) {
+        Add-Result 'Git 用户身份' '通过' ("name=$envName, email=$envEmail（来自环境变量 GIT_AUTHOR_*）")
     }
     else {
-        Add-Result 'Git 用户身份' '警告' '未检测到可用的 Git 用户身份，提交前需人工配置'
+        Add-Result 'Git 用户身份' '警告' '当前 Windows Git 配置（系统/全局/本地）与环境变量均未设置 user.name/user.email，提交前需人工配置'
     }
 }
 catch {
     Add-Result 'Git 用户身份' '未验证' ('检查失败: ' + $_.Exception.Message)
 }
 
-# ---- 7. NuGet ----
+# ---- 7. Git Remote 与 SSH 443 ----
+try {
+    $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    $remoteUrl = (& git -C $repoRoot remote get-url origin 2>$null | Out-String).Trim()
+    if ([string]::IsNullOrWhiteSpace($remoteUrl)) {
+        Add-Result 'Git Remote (SSH 443)' '失败' '未配置 origin remote'
+    }
+    elseif ($remoteUrl -notmatch '^ssh://git@ssh\.github\.com/' -and $remoteUrl -notmatch '^git@ssh\.github\.com:') {
+        Add-Result 'Git Remote (SSH 443)' '失败' ("origin URL 为 '$remoteUrl'，不符合 SSH 443 约定（ssh://git@ssh.github.com/...）")
+    }
+    else {
+        $sshG = & ssh -G ssh.github.com 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0 -and
+            $sshG -match '(?m)^hostname\s+ssh\.github\.com\r?$' -and
+            $sshG -match '(?m)^port\s+443\r?$' -and
+            $sshG -match '(?m)^user\s+git\r?$') {
+            $idLine = ([regex]::Match($sshG, '(?m)^identityfile\s+(.+?)\r?$')).Groups[1].Value.Trim()
+            $expandedKey = $idLine -replace '^~', $env:USERPROFILE
+            if ($idLine -and (Test-Path -LiteralPath $expandedKey -PathType Leaf)) {
+                Add-Result 'Git Remote (SSH 443)' '通过' ("origin=$remoteUrl；ssh -G 生效: HostName=ssh.github.com, Port=443, User=git, Key=$idLine")
+            }
+            else {
+                Add-Result 'Git Remote (SSH 443)' '失败' ("SSH 配置端口 443 正确，但密钥文件不存在: $idLine")
+            }
+        }
+        else {
+            Add-Result 'Git Remote (SSH 443)' '失败' 'ssh -G ssh.github.com 未解析出 HostName=ssh.github.com / Port=443 / User=git'
+        }
+    }
+}
+catch {
+    Add-Result 'Git Remote (SSH 443)' '未验证' ('检查失败: ' + $_.Exception.Message)
+}
+
+# ---- 8. NuGet ----
 try {
     $nugetSrc = & dotnet nuget list source 2>&1 | Out-String
     if ($LASTEXITCODE -eq 0 -and $nugetSrc -match 'nuget\.org') {
@@ -134,21 +192,27 @@ catch {
     Add-Result 'NuGet' '未验证' ('检查失败: ' + $_.Exception.Message)
 }
 
-# ---- 8. 环境变量（读取用户级作用域） ----
+# ---- 9. 环境变量（User 持久化 + 当前进程继承） ----
 foreach ($name in $ExpectedEnv.Keys) {
-    $value = [Environment]::GetEnvironmentVariable($name, 'User')
-    if ([string]::IsNullOrWhiteSpace($value)) {
-        Add-Result "环境变量 $name" '失败' '用户级环境变量未设置'
+    $expected = $ExpectedEnv[$name]
+    $userVal  = [Environment]::GetEnvironmentVariable($name, 'User')
+    $procVal  = [Environment]::GetEnvironmentVariable($name, 'Process')
+
+    if ([string]::IsNullOrWhiteSpace($userVal)) {
+        Add-Result "环境变量 $name" '失败' 'Windows 用户级环境变量未设置'
     }
-    elseif ($value -ieq $ExpectedEnv[$name]) {
-        Add-Result "环境变量 $name" '通过' $value
+    elseif ($userVal -ine $expected) {
+        Add-Result "环境变量 $name" '警告' "用户级值 '$userVal' 与预期 '$expected' 不同（未覆盖，需人工确认）"
+    }
+    elseif ($procVal -ine $userVal) {
+        Add-Result "环境变量 $name" '警告' "用户级已持久化为 '$userVal'，但当前进程尚未继承（当前值 '$procVal'），请重启终端或运行初始化脚本"
     }
     else {
-        Add-Result "环境变量 $name" '警告' "当前值 '$value' 与预期 '$($ExpectedEnv[$name])' 不同（未覆盖，需人工确认）"
+        Add-Result "环境变量 $name" '通过' "$userVal（用户级持久化且当前进程已继承）"
     }
 }
 
-# ---- 9. 路径存在性 ----
+# ---- 10. 路径存在性 ----
 foreach ($name in $ExpectedEnv.Keys) {
     $value = [Environment]::GetEnvironmentVariable($name, 'User')
     if ([string]::IsNullOrWhiteSpace($value)) {
@@ -163,7 +227,7 @@ foreach ($name in $ExpectedEnv.Keys) {
     }
 }
 
-# ---- 10. 源码与数据目录隔离 ----
+# ---- 11. 源码与数据目录隔离 ----
 $proj = [Environment]::GetEnvironmentVariable('WANXIANG_PROJECT_ROOT', 'User')
 $data = [Environment]::GetEnvironmentVariable('WANXIANG_DATA_ROOT', 'User')
 if ($proj -and $data) {
@@ -181,7 +245,7 @@ else {
     Add-Result '源码/数据隔离' '未验证' '相关环境变量未设置'
 }
 
-# ---- 11. 数据目录可写性 ----
+# ---- 12. 数据目录及子目录可写性 ----
 if (-not [string]::IsNullOrWhiteSpace($data) -and (Test-Path -LiteralPath $data -PathType Container)) {
     $allDirs = @($data) + @($DataSubDirs | ForEach-Object { Join-Path $data $_ })
     foreach ($dir in $allDirs) {
@@ -213,6 +277,40 @@ else {
     Add-Result '数据目录可写性' '未验证' 'WANXIANG_DATA_ROOT 未设置或目录不存在'
 }
 
+# ---- 13. 可选工具：nvm 与 Node.js（非 WPF 正式运行依赖） ----
+$nvmCmd  = Get-Command nvm -ErrorAction SilentlyContinue
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+$npmCmd  = Get-Command npm -ErrorAction SilentlyContinue
+
+if (-not $nvmCmd -and -not $nodeCmd) {
+    Add-Result '可选: nvm / Node.js' '不适用' '未安装 nvm 与 Node.js；WPF 正式运行不依赖 Node.js'
+}
+else {
+    $nvmVer  = if ($nvmCmd) { Get-CommandVersion -CommandName 'nvm' -CommandArgs @('--version') } else { $null }
+    $nodeVer = if ($nodeCmd) { Get-CommandVersion -CommandName 'node' -CommandArgs @('-v') } else { $null }
+    $npmVer  = if ($npmCmd) { Get-CommandVersion -CommandName 'npm' -CommandArgs @('-v') } else { $null }
+    $nodeSrc = if ($nodeCmd) { $nodeCmd.Source } else { '(none)' }
+    $nvmSrc  = if ($nvmCmd) { $nvmCmd.Source } else { '(none)' }
+    $nvmHome = $env:NVM_HOME
+    $managed = $false
+    if ($nvmHome -and $nodeSrc -and $nodeSrc.StartsWith($nvmHome, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $managed = $true
+    }
+    elseif ($nvmSrc -and $nodeSrc) {
+        $nvmDir = Split-Path $nvmSrc -Parent
+        if ($nodeSrc.StartsWith($nvmDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $managed = $true
+        }
+    }
+    $mgrText = if ($managed) { "由 nvm 托管 ($nvmSrc)" } else { "未由 nvm 托管 (nvm=$nvmSrc)" }
+    if ($nvmCmd -and $nodeCmd -and $managed) {
+        Add-Result '可选: nvm / Node.js' '通过' "nvm $nvmVer；Node $nodeVer；npm $npmVer；路径=$nodeSrc；$mgrText（非 WPF 运行依赖）"
+    }
+    else {
+        Add-Result '可选: nvm / Node.js' '警告' "nvm=${nvmVer}；Node=${nodeVer}；npm=${npmVer}；路径=$nodeSrc；$mgrText（非 WPF 运行依赖）"
+    }
+}
+
 # ---- 汇总 ----
 Write-Host ''
 $results | Format-Table -AutoSize -Wrap
@@ -221,7 +319,8 @@ $pass   = @($results | Where-Object { $_.'状态' -eq '通过' }).Count
 $fail   = @($results | Where-Object { $_.'状态' -eq '失败' }).Count
 $warn   = @($results | Where-Object { $_.'状态' -eq '警告' }).Count
 $unver  = @($results | Where-Object { $_.'状态' -eq '未验证' }).Count
-Write-Host ("汇总: 通过 {0} / 失败 {1} / 警告 {2} / 未验证 {3}" -f $pass, $fail, $warn, $unver)
+$na     = @($results | Where-Object { $_.'状态' -eq '不适用' }).Count
+Write-Host ("汇总: 通过 {0} / 失败 {1} / 警告 {2} / 未验证 {3} / 不适用 {4}" -f $pass, $fail, $warn, $unver, $na)
 
 if ($fail -gt 0) { exit 1 }
 exit 0
