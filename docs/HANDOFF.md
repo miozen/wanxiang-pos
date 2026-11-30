@@ -50,7 +50,7 @@
 - **本地验证**：`dotnet build WanxiangPOS.sln -c Release` 0 警告 0 错误；`dotnet test ... --filter "Category!=RealBackup"` 共 **45/45 通过**（Domain 19、Integration 16、Desktop 10）。
 - **自包含验证**：`win-x64 --self-contained true` 发布成功；`p21-smoke-1` 首次启动退出码 0，`AdminRoleCreated=true`、`AdminUserCreated=true`、当前迁移为 `20261130110000_P21IdentityAndStoreConfig`；第二实例退出码 2 且 `BlockedBySingleInstance=true`；保持运行的同目录启动退出码 0 且 `WasStoreProfileBootstrapped=false`、`AdminUserCreated=false`。
 - **数据库核验**：`integrity_check=ok`；`app_user=1`、`role=1`、`user_role=1`、`print_config=1`、`business_strategy=1`；`admin` 密码哈希为 `$wx-pbkdf2$v1$100000...`，日志中未出现初始密码明文。
-- **GitHub Actions**：以本轮 `dev` 提交推送后的运行结果为准，推送完成后补记运行 ID 与状态。
+- **GitHub Actions**：运行 `46374874969`（分支 `dev`，提交 `fd4658c`）状态 Success，`build-and-test` 作业全部步骤通过，耗时约 1m15s；Restore、Release Build 与 `Category!=RealBackup` 自动化测试步骤均成功。
 
 ## P2.1 人工验收清单
 
