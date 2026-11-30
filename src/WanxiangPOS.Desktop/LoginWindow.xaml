@@ -3,7 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="万象收银系统 — 登录"
         Width="430"
-        Height="420"
+        SizeToContent="Height"
+        MinHeight="500"
+        MaxHeight="720"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Background="#F6F8FB"
@@ -26,11 +28,12 @@
                        MinHeight="36" />
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-                <Button Content="退出" Width="86" Height="36" Margin="0,0,10,0" Click="OnExitClick" />
+                <Button Content="退出" Width="86" Height="36" Margin="0,0,10,0" IsCancel="True" Click="OnExitClick" />
                 <Button x:Name="LoginButton"
                         Content="登录"
                         Width="110"
                         Height="36"
+                        IsDefault="True"
                         Background="#2563EB"
                         Foreground="White"
                         BorderThickness="0"
