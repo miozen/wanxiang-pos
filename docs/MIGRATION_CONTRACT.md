@@ -1,0 +1,114 @@
+# MIGRATION_CONTRACT.md — 万象收银系统（Wanxiang POS）正式迁移契约
+
+> 状态：P0.4 正式迁移契约（待 P0.4 审核确认；具体表结构随 P1~P5 纵向切片按本契约落地）
+> 依据：`docs/DECISIONS.md`（D-001 ~ D-014）、`docs/MIGRATION_REVIEW.md`、`docs/TECHNICAL_VALIDATION.md`、`docs/ARCHITECTURE.md`
+> 参考旧版基线：`money-pos` `main@af946b899dfb7546b9cf836fd9b4aab0dde02081`（全程只读）
+
+---
+
+## 1. 功能继承范围与业务等价标准
+
+### 1.1 功能继承范围
+
+| 类别 | 包含范围 | 等价标准与迁移约束 |
+| --- | --- | --- |
+| **完全继承** | 登录认证/角色/动态菜单、商品/品牌/分类/规格/等级价矩阵、套餐销售与子品扣库、库存盘点/出入库/流水/周转快照、收银台统一计价与结算、整单/部分退款、挂单、会员档案/双等级/充值/红冲/合并、整单满减券/会员券、QUANTITY/AMOUNT/TARGET 三类权益及凭证、财务看板/瀑布流/交接班/利润审计、打印配置与小票/钱箱、客显副屏、云同步 Outbox 发布端（+ 保留 `omnia-cloud` Worker/D1/Web/Telegram） | 在相同输入与初始状态下，新版每笔交易的**应收、扣券、让利、满减、找零、库存变化、会员余额/券/权益变化及财务报表统计**必须与旧版（在 D-01/D-02/D-04/D-05 明确修正范围外）精确到分/千分之一等价。 |
+| **原生重构（能力等价）** | 本地文件与图片存储、定时调度（`PeriodicTimer` 替代 `@Scheduled`）、本地 SQLite 热备与格式校验、Windows 打印队列 RAW ESC/POS、WPF 第二窗口客显 | 替换运行机制但保持用户操作路径、快捷键习惯（`Esc`、`↑/↓`、`+/-`、`空格`、50ms 扫码缓冲）、打印小票版面及客显状态机一致。 |
+| **显式移除** | 多租户管理/租户切换/`tenant_id` 隔离、`SysTenant` 业务语义、Electron/Vue/Java/Embedded MariaDB 运行时、WebSocket 客显、SSE 票据、Redis、七牛 OSS、`xxl-job-admin` | 不在新版工程与数据库中保留任何多租户或废弃基础设施代码。 |
+
+### 1.2 核心业务规则与不变量（契约红线）
+
+- 完整继承 `docs/MIGRATION_REVIEW.md` 第 3.1~3.3 节 **INV-01 ~ INV-14**（含 P0.2 修正后的 **INV-10** 幂等语义拆分：结算/权益购买提货回放结果，账本按 `request_no` 跳过，订单退款与已退 `AMOUNT` 提货防重拒绝如返回 `POS_REFUND_REPEAT`）。
+- **明确保留的业务约束**：
+  1. `AMOUNT` 权益提货退款仅支持整单退款，不支持部分退；
+  2. `TARGET` 会员等级只升不降，订单退款仅记录 `REFUND_REVIEW_REQUIRED` 审计，不自动降级；
+  3. **D-03 保留旧版退款规则**：部分退款按明细成交价 `goods_price * qty` 冲减，全部退清升级 `REFUNDED` 时保持旧版状态流转，**不引入整单优惠（满减/手工优惠）分摊，不改变现有退款计算及资产回补行为**。
+
+### 1.3 已确认的缺陷修复范围（仅限四项，禁止擅改其他既有行为）
+
+| 编号 | 缺陷项 | 新版契约要求 |
+| --- | --- | --- |
+| **D-01** | 支付找零归一化结果被覆盖 | 合并支付方式码规范化与找零分摊为单一原子步骤，严禁后续覆盖；真实持久化 `original_amount`、`net_amount` 与 `change_allocated`（找零仅归现金），确保交接班与日报现金净额准确。 |
+| **D-02** | 满减金额超过会员金额边界 | 计价引擎中 `maxAllowedManual = max(0, memberAmount - voucherDeduct)`，避免合法 0 元手工优惠被误拦；满减规则配置侧校验 `0 < discountAmount <= thresholdAmount`。 |
+| **D-04** | 品牌券开关与计价不一致 | 统一商品查询与计价引擎口径，统一遵循 `sys_brand_config.coupon_enabled`（关闭或未配置时单品券额归零）。 |
+| **D-05** | 充值发券红冲 `voidRecharge` 盲删 | 为新版会员满减券明细增加 `source_order_no`；充值红冲按 `source_order_no`（及 `rule_id`）校验整批未核销后再作废，禁止跨单/跨规则盲删。 |
+
+---
+
+## 2. 版本基线与真实备份 37 张表差异核对
+
+### 2.1 旧版参考基线、真实备份与实际使用版本核查
+
+| 维度 | 事实核查结果 | 说明与契约要求 |
+| --- | --- | --- |
+| **参考源码基线** | `money-pos` `main@af946b899dfb7546b9cf836fd9b4aab0dde02081`（2026-10-26，tag `v1.0.14`） | 含 Flyway `V1.0.0` ~ `V1.0.29`（30 个脚本，共定义 **66** 张表）；含 `2026-10-13` 提交 `7726b87` 确立的 SemVer 版本契约。 |
+| **真实备份样本** | `MoneyPOS_备份_1791803272356.zip`（`backupTime = 2026-10-12 19:07:49`，`appVersion = 2.2.0`） | 内部 `flyway_schema_history` 仅执行到 **`V1.0.3`**（2026-04-11）；`appVersion = 2.2.0` 为 `7726b87` 统一版本契约之前的旧版硬编码版本号。该包包含 **43** 张 `CREATE TABLE`、**37** 张有 `INSERT` 数据的表，总计 **39,238** 行记录及 `assets/`（4 个图片）。 |
+| **无法确认事项** | **门店现场当前最终实际运行版本** | 仅凭只读仓与当前 `2026-10-12` 备份无法确认门店现场当前是否仍运行 `2.2.0`（`V1.0.3` Schema）还是已升级至 `v1.0.14`（`V1.0.29` Schema），以及 `2026-10-12` 之后是否产生了权益或云同步数据。 |
+| **兼容要求** | **同时兼容 `V1.0.3` 与 `V1.0.29` 两个跨度区间** | 不擅自切换旧版分支。新版旧备份导入器必须能无报错导入 `V1.0.3` 早期备份（缺失表按空表/默认配置补齐）以及 `V1.0.29` 完整备份（全量业务表导入）。 |
+
+### 2.2 真实备份 37 张有数据表 vs 43 张建表 vs 66 张源码全量表的精确差异
+
+| 分类 | 数量 | 涉及表清单 | 差异原因与新版迁移处理 |
+| --- | --- | --- | --- |
+| **1. 真实备份有数据表** | **37 张** | `flyway_schema_history`、`gms_brand`、`gms_goods`、`gms_goods_category`、`gms_goods_combo`、`gms_inventory_doc`、`gms_inventory_doc_item`、`gms_inventory_order`、`gms_inventory_order_detail`、`gms_stock_log`、`gms_turnover_warning_snapshot`、`oms_daily_summary`、`oms_order`、`oms_order_detail`、`oms_order_log`、`oms_order_pay`、`oms_refund_idempotent`、`pos_coupon_rule`、`pos_member_coupon`、`pos_sku_level_price`、`provinces`、`sys_app_signature`、`sys_brand_config`、`sys_dict`、`sys_dict_detail`、`sys_permission`、`sys_print_config`、`sys_role`、`sys_role_permission_relation`、`sys_strategy`、`sys_tenant`、`sys_user`、`sys_user_role_relation`、`ums_member`、`ums_member_brand_level`、`ums_member_log`、`ums_recharge_order` | 构成当前实际门店运营主数据。除 `flyway_schema_history`（仅作版本识别不入业务表）、`sys_tenant`（单店去租户验证归属后剥离）及需映射为新版菜单/权限标识的 `sys_permission` 外，其余核心业务表完整迁移。 |
+| **2. 真实备份仅建表无数据（空表）** | **6 张** | `gms_member_transaction`、`gms_promotion`、`gms_promotion_goods`、`pos_member_level`、`rpt_asset_daily_summary`、`rpt_member_asset_source` | `V1.0.0` 初始化遗留或未启用功能表：`rpt_asset_daily_summary` 与 `gms_promotion*` 全仓无业务写入方（历史废弃）；`pos_member_level` 为空表示当前未使用全局默认会员等级表而主要使用 `ums_member_brand_level`。新版若源码仍有读取（如 `pos_member_level`）则建空表，历史废弃零调用表（`rpt_*`、`gms_promotion*`）**不迁移**。 |
+| **3. 源码基线 `V1.0.4~V1.0.29` 新增、当前备份未含表** | **23 张** | ① 会员品牌权益（17 张：`ums_brand_benefit_tier`、`ums_brand_amount_package`、`ums_member_quantity_right/_log`、`ums_member_amount_right/_log`、`ums_member_target_plan/_progress_log`、`oms_member_quantity_pickup/_item`、`oms_member_amount_receipt/_pay/_pickup/_item`、`oms_member_target_sale_contribution/_receipt/_pay`）；<br>② 单号序列与用户名保留（2 张：`trade_business_document_sequence`、`sys_username_reservation`）；<br>③ 会员合并审计（1 张：`ums_member_merge`）；<br>④ 云同步（3 张：`cloud_member_sync_outbox`、`cloud_member_sync_bootstrap`、`cloud_member_sync_config`） | 因当前备份停留在 `V1.0.3`（2026-04-11 Schema），该 23 张表在备份后于 2026-09~10 期间新增。导入早期 `V1.0.3` 备份时按空表初始化（并可从已有订单初始化单号序列游标）；导入 `V1.0.29` 备份时全部迁移。 |
+
+---
+
+## 3. 历史数据迁移与精度契约（不预写全部正式表结构）
+
+1. **主键与业务编号保留**：
+   - 完整保留历史 `bigint` 主键（雪花 ID 与自增 ID，确保云端 `memberId`、订单明细及 `assets/` 图片路径关联不断裂）与历史业务单号（`REQ...`、`QDP...`、`XS-...`、`TH...`、`RC...` 等）。
+2. **精度与定点整数契约**：
+   - C# 领域计算全部使用 `decimal`，舍入统一 `MidpointRounding.AwayFromZero`（Java `HALF_UP`）；
+   - SQLite 持久化**按字段原始精度映射为 `INTEGER`**：金额列 `decimal(10,2)` / `(12,2)` / `(15,2)` 乘 `100`（分）；数量/库存列 `decimal(10,3)`（如 `gms_goods.stock`、`gms_stock_log.quantity`/`after_quantity`）乘 `1000`（千分之一）。
+3. **关联关系与完整性检查**：
+   - 旧库无物理外键（`FOREIGN KEY` 为 0）；新版建库可按需添加外键或严格引用检查，迁移导入前必须执行孤儿记录扫描（如无主订单明细、缺失商品引用、重复用户名、重复订单号），发现异常明确输出对账告警/拦截规则，不静默吞掉。
+4. **租户字段移除与归属验证**：
+   - 新版所有业务表不设 `tenant_id` 列；
+   - 导入旧版备份时先扫描所有含 `tenant_id` 列的表，校验租户集合唯一（如仅含 `0`）；**若检测到多个不同业务租户混杂，立即中止导入，严禁自动合并**。
+5. **时间与排序语义**：
+   - 业务时间保留门店本地时间语义（ISO-8601 字符串精确保存），日汇总/交接班按本地营业日分桶；用户名、订单号、条码等唯一键显式约定大小写规范（如 `NOCASE` 或统一标准化）。
+
+---
+
+## 4. 备份导入、对账、切换及新版备份规范
+
+### 4.1 旧版备份兼容导入（方案 A：无 MariaDB 直接解析）
+
+- **唯一官方方案**：内置状态机 SQL 解析器（[PoC-2 已验证](file:///D:/20_Projects/wanxiang-pos/wanxiang-pos/docs/TECHNICAL_VALIDATION.md#三poc-2真实旧版备份兼容解析验证详录)），新版**不安装、不捆绑、不依赖 MariaDB**；严禁使用简单正则替换 SQL 方言。
+- **产品边界与安全防护**：
+  1. **完整数据迁移，非业务合并**：导入操作替换目标数据库与 `assets/` 完整恢复单元，不做双库记录合并；不复现 MariaDB 影子库机制。
+  2. **兼容外层包裹与解压防护**：兼容根目录直放及单层包裹目录（如 `temp_<uuid>/`）；校验 `backup-manifest.json`（`appName=MoneyPOS`、`dbName=money_pos`，兼容无 manifest 旧包并标记兼容模式）；严格拦截 Zip Slip 路径穿越与 Zip Bomb 资源耗尽。
+  3. **隔离导入 + 完整对账 + 失败保护**：解压与转换仅在隔离临时目录与临时 SQLite 库中执行；**必须逐表核对源 SQL 解析行数与写入 SQLite 行数 100% 一致，核对关键金额/数量汇总误差为 `0`，并校验关键主键/单号与 `assets/` 文件完整**。任一校验失败直接丢弃临时目标，绝不触碰新版现库。
+  4. **切换前备份与云同步禁发**：切换前必须先对新版当前数据库与 `assets/` 执行一次在线热备保存至回退目录；导入与切换全过程**禁止触发生产云同步**。
+
+### 4.2 新版备份格式与恢复机制
+
+- **命名规范**：`WanxiangPOS_Backup_yyyyMMdd_HHmmss.zip`（严禁沿用 `VanaPOS_` 或 `MoneyPOS_`）。
+- **容器结构**：`manifest.json`（含 `formatVersion`、`appName="WanxiangPOS"`、`appVersion`、`dbMigrationVersion`、`backupTime`、以及逐文件 `SHA-256` 校验清单，暂不默认引入数字签名体系）+ `wanxiang.db`（通过 SQLite `BackupDatabase` 在线热备生成并经 `PRAGMA integrity_check == "ok"` 校验）+ `assets/`。
+- **恢复机制**：验证清单与全量 SHA-256 → 先生成新版当前库 `PreRestore` 安全备份 → 在临时目录校验数据库完整性 → 在单实例写锁与释放全部连接池（`ClearAllPools`）后原子替换数据库与 `assets/` → 支持一键回退至 `PreRestore`。
+
+---
+
+## 5. 云端同步协议与历史云端数据兼容要求
+
+- **全链路保留**：本地 Outbox → 后台调度发布（`PeriodicTimer`）→ HTTPS + HMAC-SHA256 → Cloudflare Worker（`omnia-cloud`）→ D1 数据库 → 网页会员查询 + Telegram 查询。
+- **协议与历史数据兼容红线**：
+  1. 继续保留 `POST /internal/v1/member-snapshots:batch` 与 `:test`，保留 `storeId`（默认 `store-01`）单店分区字段；
+  2. 继续保留 `X-Omnia-Timestamp`（±5 分钟）、`X-Omnia-Nonce`、`X-Omnia-Body-SHA256`、`X-Omnia-Signature` 签名头；
+  3. 严禁上传明文手机号，仅上传 `phoneHmac`、`phoneLast4Hmac`、`phoneMasked`、`nameNormalized` 及十进制字符串 `memberId` / `version`；
+  4. 保留历史 `memberId` 主键与 `snapshot_version` 单调递增逻辑（从旧库迁移时若含 `cloud_member_sync_outbox` 则继承 `snapshot_version` 基线，若从 `V1.0.3` 早期备份迁移且后续开启云同步，则通过 `bootstrap` / `beginRepair` 安全补推，不丢失或回退 D1 中已有版本）。
+
+---
+
+## 6. 测试与验收体系契约
+
+| 测试层级 | 覆盖范围 | 执行与隔离规范 |
+| --- | --- | --- |
+| **领域单元测试** | `PosMath`（正负边界 `AwayFromZero`）、计价顺序、支付找零归一化、业务不变量 `INV-01~14` | `dotnet test` 常规必跑，纯内存零 I/O。 |
+| **SQLite 集成测试** | EF Core 10 迁移升级/回滚、短生命周期并发原子扣减、幂等回放与拒重、热备完整性 | `dotnet test` 常规必跑，使用临时库。 |
+| **新旧业务等价测试** | 参考旧版 103 个测试输入与期望（计价/优惠/退款/套餐/权益/报表），随 P2~P5 逐模块落地 | 常规必跑，验证业务等价与 D-01/02/04/05 修复 + D-03 保留。 |
+| **真实备份专项测试** | 读取 `WANXIANG_DATA_ROOT\migration` 真实脱敏/本地备份执行全量解析与对账 | **与常规自动化测试及 CI 隔离**（专用 Trait / 环境变量门控，无真实数据时跳过，真实数据绝不入库）。 |
+| **Windows 真机验收** | 物理双屏定位与热插拔、实体键盘模拟扫码枪、58mm RAW 打印与钱箱弹开、断网云同步重试、热备/恢复演练 | 在对应业务阶段（尤其 P1/P3/P6/P7）按人工验收清单实机签字，**上线前必须全部完成**。 |

@@ -15,14 +15,14 @@
 | **PoC-1** | EF Core 10 + SQLite CRUD、事务与短生命周期 `DbContextFactory` | **通过** | 20 项测试全通过；短生命周期 `IDbContextFactory` 配合显式短事务完全满足多表原子提交与异常回滚 |
 | **PoC-1** | `decimal` 计算、按字段精度定点整数存储与 Java `HALF_UP` 舍入 | **通过** | `MidpointRounding.AwayFromZero` 正负边界（±0.005/±1.005/±1.2345）与 Java `HALF_UP` 一致；同一数据库支持金额 `scale=2` 与数量 `scale=3` 并存且底层为 `INTEGER` |
 | **PoC-1** | 并发原子扣减、唯一键幂等、`WAL` + `busy_timeout` 与写协调 | **通过** | `WAL + busy_timeout=5000` + `SemaphoreSlim` 写协调 + 原子条件更新下 20 并发无超卖无负余额；EF Core 10 `ExecuteUpdateAsync` 支持带 `ValueConverter` 列算术更新 |
-| **PoC-1** | EF Core Migrations 升级与失败回滚 | **有条件通过** | V1→V2 数据无损升级、V3 故障事务回滚通过；**发现约束**：迁移 ID 必须使用 14 位时间戳格式（`yyyyMMddHHmmss_Name`），否则 EF Core `MigrationsAssembly` 不识别 |
+| **PoC-1** | EF Core Migrations 升级与失败回滚 | **通过** | V1→V2 数据无损升级、V3 故障事务回滚通过；P0.4 已明确遵循 EF Core 标准工具生成及 14 位时间戳命名规范（`yyyyMMddHHmmss_Name`），不再列为技术选型风险 |
 | **PoC-1** | SQLite 在线热备（`BackupDatabase`）与恢复 | **通过** | 持续并发写入期间热备生成完整库，`PRAGMA integrity_check` 返回 `ok`，订单数/余量/合计完全自洽 |
-| **PoC-2** | 真实旧版备份（39,238 行 / 37 表）离线直解析（方案 A）与对账 | **有条件通过** | **方案 A 可行且无需部署 MariaDB**：状态机解析器 ~1s 解析 39,238 行并完成 12 张核心表导入临时 SQLite，行数与汇总金额 100% 精确一致，单租户归属（`tenant_id=0`）校验通过；需注意真实包存在外层 `temp_<uuid>/` 包裹目录与 `scale=3` 字段 |
+| **PoC-2** | 真实旧版备份（39,238 行 / 37 张有数据表）离线直解析（方案 A）与对账 | **通过** | **正式确定方案 A，新版不依赖 MariaDB**：状态机解析器 ~1s 解析 39,238 行并完成 12 张代表性表导入临时 SQLite，行数与汇总金额 100% 精确一致，单租户归属（`tenant_id=0`）校验通过；真实备份专项测试按 P0.4 决定与常规 CI 隔离 |
 | **PoC-2** | 安全解压（Zip Slip / Zip Bomb / 清单校验 / 不支持格式拦截） | **通过** | 路径穿越、解压体积超限、非 `MoneyPOS/money_pos` 清单均被拦截 |
 | **PoC-3** | WPF 进程内状态同步、扫码 50ms 防抖与单屏降级逻辑 | **通过** | 4 项单元测试全通过；`PosDisplayState` 进程内同步、50ms 扫码缓冲与空缓冲结算语义已验证 |
 | **PoC-3** | Self-contained `win-x64` 发布与真实启动冒烟 | **通过** | 发布包（400 文件，139.68 MB）无依赖启动并完成显示器/打印队列探测后正常退出（退出码 0） |
 | **PoC-3** | Windows 打印队列枚举与 GBK RAW ESC/POS / 钱箱指令构建 | **通过（发送待真机）** | 成功枚举本机 5 个 Windows 打印队列，生成含 `ESC @`、`ESC p`（开钱箱）及 GBK 文本字节流 |
-| **PoC-3** | 真实多显示器定位与热插拔、实体扫码枪、实体小票机与钱箱动作 | **待人工真机验证** | 当前验证机仅接 1 块显示器（`1920x1080`）且未接实体热敏机/钱箱/扫码枪，不得以模拟代替真机验收 |
+| **PoC-3** | 真实多显示器定位与热插拔、实体扫码枪、实体小票机与钱箱动作 | **待真机验证（延后至业务阶段）** | 当前验证机仅接 1 块显示器（`1920x1080`）且未接实体外设；按 P0.4 决定延后至对应业务开发阶段实机验证，正式上线前必须完成 |
 
 ---
 
@@ -55,12 +55,12 @@
 - **实测结果**：**通过 4 / 失败 0 / 跳过 0**（耗时 ~2.1s，其中真实备份解析+导库+对账约 1s）。
 - **合成用例覆盖**：多行 `INSERT`、转义字符（`\'`、`\\`、`\n`、`\r`、`\0`、`''`）、`NULL` vs 空字符串 `''`、中文+Emoji+分号/逗号、十六进制（`0x...` / `X'...'` / `_binary '...'`）、正负 `DECIMAL`、Zip Slip 路径穿越拦截、Zip Bomb 解压字节上限拦截、非目标 `backup-manifest.json` 拒绝。
 - **真实备份结构与对账实测（不记录敏感业务数据）**：
-  - 清单信息：`appName=MoneyPOS`、`appVersion=2.2.0`、`dbName=money_pos`、含 `assets/`（4 个图片文件）及 1 个 `money_pos.sql`（约 6.97 MB、40,702 行、37 张表、总计 39,238 行记录）。
+  - 清单信息：`appName=MoneyPOS`、`appVersion=2.2.0`、`dbName=money_pos`、含 `assets/`（4 个图片文件）及 1 个 `money_pos.sql`（约 6.97 MB、40,702 行、43 张 `CREATE TABLE`、37 张有 `INSERT` 数据的表、总计 39,238 行记录；内部 `flyway_schema_history` 至 `V1.0.3`）。
   - **关键实测发现 1（外层包裹目录）**：真实备份 ZIP 并非直接平铺在根目录，而是包裹在一层 `temp_<uuid>/` 目录下；正式导入器必须同时兼容根目录直放与单层包裹目录。
   - **关键实测发现 2（`scale=3` 字段类型）**：真实 `gms_goods.stock` 与 `gms_stock_log.quantity`/`after_quantity` 为 `decimal(10,3)`（如 `'0.000'`），而非整数；验证了“按 `CREATE TABLE` DDL 精度或字段映射定义定点比例（scale=3 × 1000）”的必要性。
   - **关键实测发现 3（单租户归属校验）**：遍历全库含 `tenant_id` 列的表，仅观测到单一租户值（`0`），满足单店导入归属前置检查；多租户混杂包将被直接拒绝。
   - **对账结果（12 张代表性表）**：`gms_brand`（4 行）、`gms_goods`（1,805 行）、`pos_sku_level_price`（3,765 行）、`ums_member`（1,351 行）、`pos_coupon_rule`（1 行）、`pos_member_coupon`（238 行）、`oms_order`（1,839 行）、`oms_order_detail`（5,212 行）、`oms_order_pay`（1,856 行）及三张权益表（各 0 行）全部实现 **行数 100% 一致且关键金额/数量汇总误差为 0**。
-- **方案选型结论**：**方案 A（状态机 SQL 解析器直接解析）对当前真实旧版备份完全可行，性能优异（~1s）且摆脱对运行态 MariaDB 的强依赖**；正式开发仅需针对 `V1.0.0` 及后续历史版本补充建表映射与异常兜底。临时 MariaDB 方案（方案 B）仅作为未来遇到未知非 `mysqldump` 扩展语法历史包时的冷备选，**无需作为 P1~P6 默认依赖**。
+- **方案选型结论（P0.4 锁定）**：**正式采用方案 A（状态机 SQL 解析器直接解析），新版不安装、不捆绑、不依赖 MariaDB**；真实备份专项测试与常规自动化测试及 CI 隔离（见 `MIGRATION_CONTRACT.md`）。
 
 ---
 
@@ -75,7 +75,7 @@
      ```
      产出 400 个文件（139.68 MB）。
   3. 发布包启动冒烟：`WanxiangPOS.PoC3.WpfHardware.exe --smoke-exit D:\30_Data\WanxiangPOS-Dev\test\poc3-smoke.json` → **退出码 0**，窗口初始化、显示器探测（1 屏，单屏安全降级）、打印队列枚举（5 个）、159 字节 GBK 小票+钱箱 ESC/POS 构建、`PosDisplayState`（`PaySuccess`，找零 `7.50`）同步全部正常执行。
-- **尚未真机验证项（须人工验收）**：
+- **尚未真机验证项（延后至对应业务开发阶段，上线前必完）**：
   - 双屏显示器物理扩展、副屏窗口自动全屏定位及热插拔（`DisplaySettingsChanged`）响应；
   - 实体键盘模拟扫码枪快速连续扫码、聚焦恢复与快捷键联动；
   - 实体 58mm 热敏小票打印机 RAW 队列输出、中文 GBK 排版及 RJ11 钱箱弹开动作。

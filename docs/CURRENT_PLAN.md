@@ -1,29 +1,66 @@
-# CURRENT_PLAN.md — 当前开发计划与顺序
+# CURRENT_PLAN.md — 正式开发计划与纵向切片路线
 
-> 本文件记录**当前有效的任务顺序与状态**。不预写具体表结构或细粒度实现清单；进入对应阶段前再细化。
+> 本文件记录**当前有效的开发顺序与状态**。采用纵向切片按业务闭环推进，不为未进入的阶段提前拆解全部编码细节。
 > 状态取值：已完成 / 进行中 / 待确认 / 未开始 / 已取消。
 
-## 总体阶段路线（P0.3 更新）
+---
 
-| 阶段/序号 | 任务 | 状态 | 说明 |
+## 一、总体阶段总览（P0.4 正式确认版）
+
+| 阶段 | 任务 | 状态 | 核心结论 / 里程碑 |
 | --- | --- | --- | --- |
-| P0.1 | 第一轮项目初始化 | 已完成 | 目录/Git/远程核对、环境变量、数据目录、脚本、规则文档、SSH 443、初始提交与推送 |
-| P0.2 | 旧版系统只读基线审查、环境收口与迁移方案收敛 | 已完成 | 完成旧版基线审查（`docs/MIGRATION_REVIEW.md`）、开发环境收口、五项缺陷及幂等/云同步/外设复核、P0~P7 路线收敛（D-009~D-011） |
-| P0.3 | 关键技术验证（PoC） | 已完成 | 完成 PoC-1（SQLite/EF Core 20/20）、PoC-2（真实备份离线直解析 4/4）、PoC-3（WPF/打印队列/扫码/自包含冒烟 4/4 + 冒烟通过），产出 `docs/TECHNICAL_VALIDATION.md` 与 D-012~D-014；真实外设待人工真机验收 |
-| P0.4 | 正式架构与迁移契约确认 | 待确认 | 基于旧版业务架构与“业务架构继承、技术架构原生化”原则，明确继承/适配/简化/移除清单，锁定 `ARCHITECTURE.md` 与 `MIGRATION_CONTRACT.md` |
-| P1 | 基础工程建设 | 未开始 | 依赖 P0.4；建立 `WanxiangPOS` 四核心工程（WPF/MVVM/SQLite/EF Core）、测试工程、CI 构建测试关卡与基础发布能力 |
-| P2 | 基础业务管理 | 未开始 | 登录权限、商品、品牌、分类、价格、库存及会员档案（纵向切片+同步维护映射规则） |
-| P3 | 普通收银交易闭环 | 未开始 | 购物车、统一计价（预留 P4 接入）、套餐、支付、结算、订单、退款、小票、挂单及 WPF 副屏 |
-| P4 | 会员资产及复杂权益 | 未开始 | 会员券、整单券、会员资产、QUANTITY、AMOUNT、TARGET |
-| P5 | 外围业务完善 | 未开始 | 财务、报表、系统设置、云同步 Outbox 发布端、备份恢复及其他必要功能 |
-| P6 | 历史数据迁移及完整验收 | 未开始 | 旧版备份兼容导入正式工具、全库数据对账、安装升级与全功能回归 |
-| P7 | 正式切换上线 | 未开始 | 最终备份、正式数据迁移、业务对账、营业切换及回退保障 |
+| P0.1 | 第一轮项目初始化 | 已完成 | 环境脚本、目录隔离、SSH 443、规则文档 |
+| P0.2 | 基线审查复核、环境收口与方案收敛 | 已完成 | `MIGRATION_REVIEW.md`、22 项环境检查全绿、缺陷复核 |
+| P0.3 | 关键技术验证（PoC） | 已完成 | PoC-1(20/20)、PoC-2(4/4)、PoC-3(4/4 + 自包含冒烟)；实体外设真机验收延后至业务阶段、上线前必完 |
+| P0.4 | 正式架构与迁移契约确认 | 已完成 | 锁定 `ARCHITECTURE.md`、`MIGRATION_CONTRACT.md`、正式开发路线；GitHub 默认分支已确认指向 `main` |
+| **P1** | **基础工程建设** | **未开始** | **待 P0.4 审核与授权后启动（见第二节具体任务与验收标准）** |
+| **P2** | **基础业务管理（纵向切片）** | **未开始** | 登录权限、门店/商品/品牌/分类/价格/库存及会员档案闭环 |
+| **P3** | **普通收银交易闭环（纵向切片）** | **未开始** | 购物车、统一计价（预留 P4 接入）、支付找零、结算、退款、小票、挂单及副屏 |
+| **P4** | **会员资产及复杂权益（纵向切片）** | **未开始** | 会员券、整单券、储值/充值红冲、QUANTITY / AMOUNT / TARGET |
+| **P5** | **外围业务完善（纵向切片）** | **未开始** | 财务看板/报表、系统设置、云同步 Outbox 发布端、新版热备与恢复 |
+| **P6** | **历史数据迁移及完整验收** | **未开始** | 旧版备份兼容导入正式模块、全库数据对账、安装升级与全功能回归 |
+| **P7** | **正式切换上线** | **未开始** | 停业终备、正式数据迁移、业务对账、营业切换与回退保障 |
+
+---
+
+## 二、P1 基础工程建设（具体任务与验收标准）
+
+- **开发目标及范围**：建立 `WanxiangPOS` 正式解决方案与四核心工程及测试骨架，跑通启动、单实例、SQLite + EF Core 10 初始化与迁移、基础日志、配置与本地 CI 关卡，为 P2~P5 纵向切片提供稳定底座。
+- **前置依赖**：P0.4 获用户审核通过并授权进入 P1。
+- **继承旧版能力**：`global.json` .NET 10.0.404 基线、日志与数据目录隔离（`WANXIANG_DATA_ROOT`）、单店应用边界、核心定时与资源生命周期规范、`PosMath` 定点与 `AwayFromZero` 基础设施。
+- **具体任务**：
+  1. 创建正式解决方案 `WanxiangPOS.sln`（或 `.slnx`）及四核心工程：`WanxiangPOS.Domain`、`WanxiangPOS.Application`、`WanxiangPOS.Infrastructure`、`WanxiangPOS.Desktop`，以及 `WanxiangPOS.Domain.Tests`、`WanxiangPOS.IntegrationTests`、`WanxiangPOS.Desktop.Tests`；所有命名空间、程序集与输出目录统一 `WanxiangPOS` 命名。
+  2. 落地 `Domain` 基础类型：`PosMath`（`RoundHalfUp` / 定点整数 `scale=2,3` 转换）、基础业务异常与通用枚举契约。
+  3. 落地 `Infrastructure` 持久化底座：`WanxiangDbContext`、`IDbContextFactory`、使用标准 `dotnet ef` 生成的首个 14 位时间戳基础迁移（含单店系统/用户/门店配置最小基线表）、`SqlitePragmaInterceptor`（WAL/`busy_timeout`/FK）、`SqliteWriteCoordinator`、以及基于 `SqliteConnection.BackupDatabase` 的启动前/手动安全热备基础服务。
+  4. 落地 `Desktop` 运行壳与基础设施：DI 组合根、系统级 `Mutex` 单实例控制、`PeriodicTimer` 后台调度骨架、WPF 主窗口基础壳 + `PosDisplayState` 与第二窗口调度骨架、结构化文件日志写入 `WANXIANG_DATA_ROOT\logs`。
+  5. 落地 CI 与质量关卡：配置本地/GitHub Actions `dotnet build` + `dotnet test` 自动化测试关卡（显式用 Trait/Filter 隔离需本地真实备份的专项测试）；校验 Release `win-x64` Self-contained 发布可用。
+- **可运行、可测试、可人工验收成果 & 进入 P2 条件**：
+  - 全部测试工程自动构建与单元测试/SQLite 集成测试 100% 通过；
+  - `WanxiangPOS.Desktop` 可正常构建并以 Self-contained 模式在本地启动显示主窗体、写入运行日志与初始化 `wanxiang.db`；阻止双开（单实例生效）；
+  - 通过以上验收并完成代码评审提交后进入 **P2**。
+
+---
+
+## 三、P2 ~ P7 纵向切片路线（保留合理粒度，进入前再细化）
+
+> **防返工架构约定**：P2 数据模型设计即移除 `tenant_id` 并按字段精度定义定点整数；P3 构建 `PosCalculationEngine`、`CheckoutOrchestrator`、`OrderRefundService` 时必须沿用旧版成熟边界与接口（会员价/券槽位、`MemberAssetFacade`、支付归一与退款状态守卫），确保 P4 接入零结构性推翻。
+
+| 阶段 | 开发目标及范围 | 前置依赖 | 继承的旧版业务能力 | 可运行/可验收阶段成果 | 进入下一阶段条件 |
+| --- | --- | --- | --- | --- | --- |
+| **P2 基础业务管理** | 认证登录、角色菜单权限、门店信息、商品/品牌/分类/套餐、价格矩阵（含 `coupon_enabled`）、库存/盘点/流水与会员档案（纵向贯穿 UI→App→Domain→DB→Tests，并同步维护旧版映射规则） | P1 | `SysAuth/User/Role/Permission`、`GmsGoods/Brand/Category/Combo/Price/StockCommand`、`UmsMemberProfile`、`SysBrandConfig` | 可登录并按权限展示菜单；完成商品建档/调价/套餐配置/入库盘点及会员建档与查询；SQLite 集成测试与基础业务等价测试通过 | 基础资料 CRUD、权限边界、库存流水及对应旧表映射规则核对通过 |
+| **P3 普通收银交易闭环** | 扫码与快捷键收银台、购物车、统一计价试算、支付归一化（修 D-01）、结算建单（`REQ` 日序列）、整单/部分退款（保留 D-03）、挂单、小票打印/钱箱及 WPF 客显副屏 | P2 | `PosCalculationEngine`、`CheckoutOrchestrator`、`OmsOrderRefundServiceImpl`、`RefundStateGuard`、50ms 扫码缓冲、Windows RAW ESC/POS、客显状态机 | 端到端“扫码加购→试算→组合支付/找零→结算→自动打小票开钱箱→副屏镜像→部分/整单退款”闭环可运行；计价/幂等/退款等价测试通过 | 收银与退款闭环稳定；**P4 权益/券接入接口就绪且无两套计价体系**；真机外设矩阵可在 P3 启动实机联调 |
+| **P4 会员资产及复杂权益** | 会员券、整单满减券（修 D-02/D-04）、储值充值与红冲（修 D-05）、会员合并及 `QUANTITY` / `AMOUNT` / `TARGET` 购买、提货、补差、退款、取消审计 | P3 | `MemberBrandBenefitLedgerService`、`DeferredQuantityPickupService`、`MemberAmountBenefitService`、`AutomaticTargetContributionService`、`UmsMemberRechargeService`、`MemberMergeCommandService` | 收银台支持会员绑定、双轨价券核销、满减与余额支付；独立权益工作区支持三类权益全生命周期与台账查询；三类权益与 D-01/02/04/05 等价测试全绿 | 全部核心交易与复杂权益测试通过，账本与库存/资金对账零偏差 |
+| **P5 外围业务完善** | 财务看板、瀑布流、交接班、毛利/风险/周转分析、系统策略设置、新版格式热备与恢复、`CloudSync` Outbox 发布端（保持与 `omnia-cloud` Worker/D1/Web/Telegram 协议兼容） | P3、P4 | `Finance*Service`、`HomeDailySummary*`、`GmsTurnover*`、`SysPrintConfig/Strategy`、`SysBackup`（原生热备化）、`MemberCloudSync*` | 财务报表与历史口径对齐；新版 `WanxiangPOS_Backup_*.zip` 热备/SHA-256 恢复演练通过；Outbox 签名测试与本地配置可用 | 外围业务无缺失；财务汇总与交易账目一致；云同步协议联调准备就绪 |
+| **P6 历史数据迁移及完整验收** | 正式旧版备份兼容导入模块（方案 A 状态机直解析 `V1.0.3`~`V1.0.29`）、隔离对账报告、安全切换与回退演练、安装包打包与全功能回归（含真机设备完整验收） | P2~P5 | `MIGRATION_CONTRACT.md` 全部表映射、单租户归属校验、精度转换与 `assets/` 迁移规则 | 真实旧版备份导入新版后逐表行数与金额汇总误差为 `0`，孤儿/租户检查通过，切换与 `PreRestore` 回退演练成功；实体双屏/扫码/打印/钱箱真机签字通过 | 全功能回归 0 阻塞缺陷；真实备份迁移与真机外设 100% 验收签字 |
+| **P7 正式切换上线** | 门店停业终备、正式数据导入与对账签字、云同步校验、正式营业切换与应急回退保障 | P6 | 完整生产切换与回退SOP | 新版 `WanxiangPOS` 替换旧版投入门店日常营业；云端会员查询与本地账目正常 | 上线观察期账实相符、稳定运行 |
+
+---
 
 ## 当前焦点
 
-P0.3（关键技术验证）已完成，本轮到此停止。**不自动进入 P0.4 或创建正式业务工程**，等待用户审核确认及真机验收反馈。
+P0.4（正式架构与迁移契约确认）已完成，本轮到此停止。**不自动进入 P1 或创建正式业务工程**，等待用户审核确认并授权启动 P1 基础工程建设。
 
 ## 变更规则
 
-- 调整顺序或新增任务前，先在 `docs/DECISIONS.md` 记录原因。
-- 每个任务完成后更新本表状态与 `docs/HANDOFF.md`。
+- 调整阶段顺序或架构边界前，先在 `docs/DECISIONS.md` 记录原因。
+- 每个阶段完成后更新本表状态与 `docs/HANDOFF.md`。
