@@ -84,25 +84,27 @@ public sealed class P21IdentityAndConfigTests : IDisposable
             new CreateUserRequest("a!", "非法账号", "Employee@12345", [])));
         Assert.Equal(BizErrorCode.ValidationFailed, illegal.ErrorCode);
 
-        var weak = await Assert.ThrowsAsync<BusinessException>(() => users.CreateUserAsync(
-            new CreateUserRequest("cashier01", "收银员", "weak", [])));
-        Assert.Equal(BizErrorCode.PasswordPolicyViolation, weak.ErrorCode);
-
         var employeeId = await users.CreateUserAsync(
-            new CreateUserRequest("cashier01", "收银员", "Employee@12345", []));
+            new CreateUserRequest("cashier01", "收银员", "1", []));
+        Assert.True(employeeId > 0);
+
+        var emptyPassword = await Assert.ThrowsAsync<BusinessException>(() => users.CreateUserAsync(
+            new CreateUserRequest("cashier02", "收银员", string.Empty, [])));
+        Assert.Equal(BizErrorCode.PasswordPolicyViolation, emptyPassword.ErrorCode);
+
         await users.SetUserEnabledAsync(employeeId, enabled: false);
         auth.Logout();
 
         var disabled = await Assert.ThrowsAsync<BusinessException>(
-            () => auth.LoginAsync("cashier01", "Employee@12345"));
+            () => auth.LoginAsync("cashier01", "1"));
         Assert.Equal(BizErrorCode.UserDisabled, disabled.ErrorCode);
 
         await auth.LoginAsync("admin", SystemBootstrapService.InitialAdminPassword);
         await users.SetUserEnabledAsync(employeeId, enabled: true);
-        await users.ResetPasswordAsync(employeeId, "Reset@2026");
+        await users.ResetPasswordAsync(employeeId, "2");
         auth.Logout();
 
-        var afterReset = await auth.LoginAsync("cashier01", "Reset@2026");
+        var afterReset = await auth.LoginAsync("cashier01", "2");
         Assert.True(afterReset.MustChangePassword);
         Assert.False(afterReset.IsAdmin);
     }

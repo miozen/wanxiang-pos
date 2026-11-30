@@ -16,8 +16,8 @@ public partial class ChangePasswordWindow : Window
         _userId = userId;
 
         HintText.Text = forced
-            ? "首次登录或密码重置后必须修改密码，长度 8 到 128 位，并包含大写字母、小写字母和数字。"
-            : "新密码长度 8 到 128 位，并包含大写字母、小写字母和数字。";
+            ? "首次登录或密码重置后必须修改密码，可使用任意字符，长度 1 到 128 位。"
+            : "新密码可使用任意字符，长度 1 到 128 位。";
         CancelButton.Visibility = forced ? Visibility.Collapsed : Visibility.Visible;
     }
 

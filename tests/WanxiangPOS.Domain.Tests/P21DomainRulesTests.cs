@@ -19,19 +19,23 @@ public sealed class P21DomainRulesTests
     }
 
     [Fact]
-    public void PasswordHash_RecognizesLegacyBcrypt_AndRejectsWeakPasswords()
+    public void PasswordHash_RecognizesLegacyBcrypt_AndAllowsSimplePasswords()
     {
         Assert.True(PasswordHash.IsLegacy("$2a$10$abcdefghijklmnopqrstuv"));
         Assert.True(PasswordHash.IsLegacy("$2b$10$abcdefghijklmnopqrstuv"));
         Assert.True(PasswordHash.IsLegacy("$2y$10$abcdefghijklmnopqrstuv"));
         Assert.False(PasswordHash.Verify("$2a$10$abcdefghijklmnopqrstuv", "anything"));
 
+        var simpleHash = PasswordHash.Hash("1");
+        Assert.True(PasswordHash.Verify(simpleHash, "1"));
+        Assert.False(PasswordHash.Verify(simpleHash, "2"));
+
         Assert.Equal(
             BizErrorCode.PasswordPolicyViolation,
-            Assert.Throws<BusinessException>(() => PasswordHash.ValidatePasswordPolicy("weakpass")).ErrorCode);
+            Assert.Throws<BusinessException>(() => PasswordHash.ValidatePasswordPolicy(string.Empty)).ErrorCode);
         Assert.Equal(
             BizErrorCode.PasswordPolicyViolation,
-            Assert.Throws<BusinessException>(() => PasswordHash.ValidatePasswordPolicy("ALLUPPER123")).ErrorCode);
+            Assert.Throws<BusinessException>(() => PasswordHash.ValidatePasswordPolicy(new string('a', 129))).ErrorCode);
     }
 
     [Fact]

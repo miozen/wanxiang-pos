@@ -69,19 +69,11 @@ public static class PasswordHash
 
     public static void ValidatePasswordPolicy(string password)
     {
-        if (string.IsNullOrWhiteSpace(password) || password.Trim().Length < 8 || password.Trim().Length > 128)
+        if (string.IsNullOrWhiteSpace(password) || password.Trim().Length > 128)
         {
             throw new BusinessException(
                 BizErrorCode.PasswordPolicyViolation,
-                "密码长度必须为 8 到 128 个字符。");
-        }
-
-        var trimmed = password.Trim();
-        if (!trimmed.Any(char.IsUpper) || !trimmed.Any(char.IsLower) || !trimmed.Any(char.IsDigit))
-        {
-            throw new BusinessException(
-                BizErrorCode.PasswordPolicyViolation,
-                "密码必须同时包含大写字母、小写字母和数字。");
+                "密码不能为空，且长度不得超过 128 个字符。");
         }
     }
 }

@@ -306,8 +306,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        _mainWindow?.Close();
-        _mainWindow = null;
+        var previousMainWindow = _mainWindow;
 
         _loginWindow = new LoginWindow(
             _serviceProvider.GetRequiredService<AuthenticationService>(),
@@ -315,17 +314,28 @@ public partial class App : System.Windows.Application
             ShowMainWindow);
         MainWindow = _loginWindow;
         _loginWindow.Show();
+
+        previousMainWindow?.Close();
+        if (ReferenceEquals(_mainWindow, previousMainWindow))
+        {
+            _mainWindow = null;
+        }
     }
 
     private void ShowMainWindow()
     {
-        _loginWindow?.Close();
-        _loginWindow = null;
+        var previousLoginWindow = _loginWindow;
 
         _mainWindow = BuildMainWindow();
         MainWindow = _mainWindow;
         _mainWindow.Show();
         RefreshCustomerDisplayWindow();
+
+        previousLoginWindow?.Close();
+        if (ReferenceEquals(_loginWindow, previousLoginWindow))
+        {
+            _loginWindow = null;
+        }
     }
 
     private void ShowFatalErrorAndExit(string title, string message, string? smokeReportPath, int exitCode)

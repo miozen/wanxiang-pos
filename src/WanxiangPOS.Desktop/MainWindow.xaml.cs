@@ -121,7 +121,6 @@ public partial class MainWindow : Window
         _authenticationService.Logout();
         RefreshAuthState();
         _onLogout();
-        Close();
     }
 
     private async void OnCreateBackupClick(object sender, RoutedEventArgs e)
@@ -157,7 +156,6 @@ public partial class MainWindow : Window
         {
             ActionStatusText.Text = "请先登录后再执行业务操作。";
             _onLogout();
-            Close();
         }
     }
 }
