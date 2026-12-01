@@ -55,6 +55,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="GoodsButton" Content="商品资料" Padding="12,7" Margin="0,0,8,0" Click="OnGoodsClick" />
+                    <Button x:Name="InventoryButton" Content="进销存管理" Padding="12,7" Margin="0,0,8,0" Click="OnInventoryClick" />
                     <Button x:Name="EmployeeButton" Content="员工账号" Padding="12,7" Margin="0,0,8,0" Click="OnEmployeeClick" />
                     <Button x:Name="RoleButton" Content="角色权限" Padding="12,7" Margin="0,0,8,0" Click="OnRoleClick" />
                     <Button x:Name="StoreButton" Content="门店配置" Padding="12,7" Margin="0,0,8,0" Click="OnStoreClick" />

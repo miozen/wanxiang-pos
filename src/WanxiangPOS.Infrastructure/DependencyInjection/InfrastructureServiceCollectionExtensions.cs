@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using WanxiangPOS.Application.Abstractions;
 using WanxiangPOS.Application.Goods;
+using WanxiangPOS.Application.Inventory;
 using WanxiangPOS.Application.System;
 using WanxiangPOS.Infrastructure.Backup;
 using WanxiangPOS.Infrastructure.Logging;
@@ -52,6 +53,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<StoreConfigService>();
         services.AddSingleton<BackupOperationService>();
         services.AddSingleton<GoodsManagementService>();
+        services.AddSingleton<InventoryManagementService>();
         services.AddSingleton<StartupRuntimeService>();
 
         return services;

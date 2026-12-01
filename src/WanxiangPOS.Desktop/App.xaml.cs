@@ -291,6 +291,7 @@ public partial class App : System.Windows.Application
             _serviceProvider.GetRequiredService<BackupOperationService>(),
             _serviceProvider.GetRequiredService<AuthenticationService>(),
             _serviceProvider.GetRequiredService<WanxiangPOS.Application.Goods.GoodsManagementService>(),
+            _serviceProvider.GetRequiredService<WanxiangPOS.Application.Inventory.InventoryManagementService>(),
             _serviceProvider.GetRequiredService<UserManagementService>(),
             _serviceProvider.GetRequiredService<RoleManagementService>(),
             _serviceProvider.GetRequiredService<StoreConfigService>(),

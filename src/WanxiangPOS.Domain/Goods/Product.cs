@@ -148,6 +148,61 @@ public sealed class Product
         UpdatedAtUtc = utcNow;
     }
 
+    /// <summary>入库：按旧版 WMA 公式重算加权平均成本，并更新最后采购价与库存。</summary>
+    public decimal ApplyInbound(decimal qty, decimal price, DateTime utcNow)
+    {
+        if (qty <= 0m)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "入库数量必须大于 0。");
+        }
+
+        var cost = PosMath.RoundHalfUp(price, PosMath.MoneyScale);
+        if (cost < 0m)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "进价不能为负数。");
+        }
+
+        var newAvg = Stock > 0m
+            ? PosMath.RoundHalfUp((AvgCostPrice * Stock + cost * qty) / (Stock + qty), PosMath.MoneyScale)
+            : cost;
+        Stock = PosMath.RoundHalfUp(Stock + qty, PosMath.QuantityScale);
+        AvgCostPrice = newAvg;
+        LastPurchasePrice = cost;
+        if (Status == StatusDisabled)
+        {
+            Status = StatusSale;
+        }
+
+        UpdatedAtUtc = utcNow;
+        return newAvg;
+    }
+
+    /// <summary>按差额直接覆盖库存（盘点/手工调整共用），差额可为负但结果不得为负。</summary>
+    public void ApplyStockDelta(decimal delta, DateTime utcNow)
+    {
+        var next = PosMath.RoundHalfUp(Stock + delta, PosMath.QuantityScale);
+        if (next < 0m)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "库存不足，无法扣减。");
+        }
+
+        Stock = next;
+        UpdatedAtUtc = utcNow;
+    }
+
+    /// <summary>手工改库存（D-024：必须写流水）：直接设置目标库存，成本价不变。</summary>
+    public void SetStockManually(decimal targetStock, DateTime utcNow)
+    {
+        var next = PosMath.RoundHalfUp(targetStock, PosMath.QuantityScale);
+        if (next < 0m)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "库存不能为负数。");
+        }
+
+        Stock = next;
+        UpdatedAtUtc = utcNow;
+    }
+
     private static decimal RequireNonNegative(decimal value, string label)
     {
         var normalized = PosMath.RoundHalfUp(value, PosMath.MoneyScale);

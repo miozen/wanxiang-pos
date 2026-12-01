@@ -175,3 +175,18 @@
 - **用户裁决（D-024）**：原文"手工改库存要写流水，其余全部按旧版复刻"。7 项全部落地：分析/周转纳入 P2.3；遗留双轨表仅留 P6 映射；手工改库存写 `MANUAL` 流水（唯一变更）；int 截断忠实复刻；流水查询无权限校验；buildLog 留空保留；独立菜单页（不并页签）。
 - **清单已确认**：`docs/P23_INVENTORY_MAPPING.md` 所有项状态改为"已确认（D-024）"，并补齐 4.6 节进销存财报（含各列 SUM/ABS 公式、lossAmount 公式、intValue 截断口径）与周转预警（3/14/60 天阈值、补货公式、快照统计）详细对比。
 - **当前状态**：进入 P2.3 编码阶段；尚未产生新版库存代码、迁移或测试。
+
+---
+
+## P2.3 库存 / 盘点 / 流水 —— 实现与验证快照（2026-12-01）
+
+- **领域层**：新增 `InventoryDoc`、`InventoryDocItem`、`StockLog`、`TurnoverWarningSnapshot`；`Product` 增加 `ApplyInbound`（WMA）、`ApplyStockDelta`、`SetStockManually`；保留旧版单号前缀、int 截断、有符号流水与成本/资产快照语义。
+- **应用层**：`InventoryManagementService` 落地入库、盘点、报损、手工改库存（写 `MANUAL` 流水）、流水查询（按旧版无权限校验）、进销存财报（旧版 SUM/ABS/intValue 口径）、周转预警（3/14/60 天阈值）及 30 天快照趋势；`SearchGoodsAsync` 过滤组合商品，等价旧版 `isCombo=0`。
+- **基础设施**：增量迁移 `20261201014327_P23InventoryStock` 创建 `inventory_doc` / `inventory_doc_item` / `stock_log`；增量迁移 `20261201014839_P23TurnoverSnapshot` 创建 `turnover_warning_snapshot` 并以日期唯一索引保证当天快照幂等。金额仍按 `scale=2`、库存按 `scale=3` 定点整数落库。
+- **桌面界面**：主窗口新增独立"进销存管理"按钮，按 `goods.view`/`goods.edit` 权限联动；`InventoryManagementWindow` 含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 页；新增 `SmartGoodsSelector`、旧版文案常量、自定义确认弹窗、库存单号聚合审计弹窗、原生 xlsx 导出（Sheet 名/列名对齐旧版）、5 分钟趋势刷新。
+- **1:1 对齐**：入库三段布局、0 价确认、同商品叠加；盘点默认实际数量、差异正负配色、不可逆确认；报损原因必填/数量上限/零库存提示；流水筛选顺序与脚注；财报多级表头与"全盘总计"红底；周转趋势/黑榜/双 Tab；全部文案按 `InventoryUiText` 固化并测试。
+- **唯一获许可变更**：手工改库存写 `MANUAL` 流水（D-024），其余按旧版复刻，未精简任何功能。
+- **本地验证**：Debug/Release 构建均 0 警告 0 错误；全量自动化测试 **90/90 通过**（Domain 41、Integration 31、Desktop 18）。
+- **自包含验证**：`win-x64 --self-contained true` 发布到 `p23-publish` 成功；首启退出码 0，`CurrentMigration=20261201014839_P23TurnoverSnapshot`、`AdminUserCreated=true`、`journal_mode=wal`、`synchronous=2`；第二实例退出码 2 且 `BlockedBySingleInstance=true`。
+- **UI 结构验证**：新增 STA 用例实际加载 `InventoryManagementWindow` XAML 并确认 7 个页面全部存在，无 `StaticResource` / 绑定加载错误。
+- **当前状态**：编码与自动化验证完成，等待用户按 `P23_INVENTORY_MAPPING.md` 第 7 节进行人工验收；不自动进入 P3/会员档案切片。

@@ -27,4 +27,9 @@ public static class MenuPermissionPolicy
     public static bool CanManageGoods(CurrentUserSession session) =>
         session.HasPermission(PermissionCatalog.GoodsView) ||
         session.HasPermission(PermissionCatalog.GoodsEdit);
+
+    /// <summary>P2.3：库存独立菜单沿用进销存权限码，语义与旧版 gms 菜单一致。</summary>
+    public static bool CanManageInventory(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.GoodsView) ||
+        session.HasPermission(PermissionCatalog.GoodsEdit);
 }

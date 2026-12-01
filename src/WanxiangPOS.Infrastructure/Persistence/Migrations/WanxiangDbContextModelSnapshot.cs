@@ -352,6 +352,247 @@ namespace WanxiangPOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WanxiangPOS.Domain.Inventory.InventoryDoc", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("doc_no");
+
+                    b.Property<string>("DocType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("doc_type");
+
+                    b.Property<string>("Operator")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("operator");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remark");
+
+                    b.Property<long>("TotalAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("total_amount");
+
+                    b.Property<int>("TotalQty")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("total_qty");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocNo")
+                        .IsUnique()
+                        .HasDatabaseName("uk_inventory_doc_no");
+
+                    b.ToTable("inventory_doc", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Inventory.InventoryDocItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AfterStock")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("after_stock");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("barcode");
+
+                    b.Property<int>("ChangeQty")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("change_qty");
+
+                    b.Property<long>("CostPrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("cost_price");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DocNo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("doc_no");
+
+                    b.Property<long>("GoodsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("goods_id");
+
+                    b.Property<string>("GoodsName")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("goods_name");
+
+                    b.Property<long>("PreStock")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("pre_stock");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocNo")
+                        .HasDatabaseName("ix_inventory_doc_item_doc_no");
+
+                    b.ToTable("inventory_doc_item", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Inventory.StockLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AfterQuantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("after_quantity");
+
+                    b.Property<long>("CostPriceSnapshot")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("cost_price_snapshot");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Creator")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("creator");
+
+                    b.Property<string>("GoodsBarcode")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("goods_barcode");
+
+                    b.Property<long>("GoodsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("goods_id");
+
+                    b.Property<string>("GoodsName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("goods_name");
+
+                    b.Property<long>("ImpactAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("impact_amount");
+
+                    b.Property<string>("OrderNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("order_no");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remark");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc")
+                        .HasDatabaseName("ix_stock_log_created_at");
+
+                    b.HasIndex("GoodsId")
+                        .HasDatabaseName("ix_stock_log_goods");
+
+                    b.HasIndex("OrderNo")
+                        .HasDatabaseName("ix_stock_log_order_no");
+
+                    b.ToTable("stock_log", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_log_type_nonempty", "length(type) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Inventory.TurnoverWarningSnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DeadStockCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("dead_stock_count");
+
+                    b.Property<int>("ReplenishCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("replenish_count");
+
+                    b.Property<DateTime>("SnapshotDate")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("snapshot_date");
+
+                    b.Property<string>("TopDeadStockGoods")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("top_dead_stock_goods");
+
+                    b.Property<string>("TopReplenishGoods")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("top_replenish_goods");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SnapshotDate")
+                        .IsUnique()
+                        .HasDatabaseName("uk_turnover_warning_snapshot_date");
+
+                    b.ToTable("turnover_warning_snapshot", (string)null);
+                });
+
             modelBuilder.Entity("WanxiangPOS.Domain.System.AppUser", b =>
                 {
                     b.Property<long>("Id")

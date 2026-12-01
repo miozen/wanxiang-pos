@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using WanxiangPOS.Application.Abstractions;
 using WanxiangPOS.Domain.Goods;
+using WanxiangPOS.Domain.Inventory;
+using WanxiangPOS.Domain.Shared;
 using WanxiangPOS.Domain.System;
 
 namespace WanxiangPOS.Infrastructure.Persistence;
@@ -279,6 +281,54 @@ internal sealed class EfPersistenceSession : IPersistenceSession
     {
         _dbContext.MemberLevels.Remove(level);
         return Task.CompletedTask;
+    }
+
+    // ---- P2.3 库存 / 盘点 / 流水 ----
+
+    public Task<List<InventoryDoc>> ListInventoryDocsAsync(CancellationToken ct = default)
+        => _dbContext.InventoryDocs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
+
+    public async Task AddInventoryDocAsync(InventoryDoc doc, CancellationToken ct = default)
+        => await _dbContext.InventoryDocs.AddAsync(doc, ct);
+
+    public Task<List<InventoryDocItem>> ListInventoryDocItemsAsync(CancellationToken ct = default)
+        => _dbContext.InventoryDocItems.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
+
+    public async Task AddInventoryDocItemAsync(InventoryDocItem item, CancellationToken ct = default)
+        => await _dbContext.InventoryDocItems.AddAsync(item, ct);
+
+    public Task<List<StockLog>> ListStockLogsAsync(CancellationToken ct = default)
+        => _dbContext.StockLogs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
+
+    public async Task AddStockLogAsync(StockLog log, CancellationToken ct = default)
+        => await _dbContext.StockLogs.AddAsync(log, ct);
+
+    public Task<List<TurnoverWarningSnapshot>> ListTurnoverWarningSnapshotsAsync(CancellationToken ct = default)
+        => _dbContext.TurnoverWarningSnapshots.AsNoTracking().OrderBy(x => x.SnapshotDate).ToListAsync(ct);
+
+    public async Task AddTurnoverWarningSnapshotAsync(TurnoverWarningSnapshot snapshot, CancellationToken ct = default)
+        => await _dbContext.TurnoverWarningSnapshots.AddAsync(snapshot, ct);
+
+    public Task<int> DeductStockAtomicallyAsync(long goodsId, decimal qty, CancellationToken ct = default)
+    {
+        var nowUtc = DateTime.UtcNow;
+        var scaled = PosMath.RoundHalfUp(qty, PosMath.QuantityScale);
+        return _dbContext.Products
+            .Where(x => x.Id == goodsId && x.Stock >= scaled)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Stock, x => x.Stock - scaled)
+                .SetProperty(x => x.UpdatedAtUtc, nowUtc), ct);
+    }
+
+    public Task<int> AddStockAtomicallyAsync(long goodsId, decimal qty, CancellationToken ct = default)
+    {
+        var nowUtc = DateTime.UtcNow;
+        var scaled = PosMath.RoundHalfUp(qty, PosMath.QuantityScale);
+        return _dbContext.Products
+            .Where(x => x.Id == goodsId)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Stock, x => x.Stock + scaled)
+                .SetProperty(x => x.UpdatedAtUtc, nowUtc), ct);
     }
 
     public async ValueTask DisposeAsync()

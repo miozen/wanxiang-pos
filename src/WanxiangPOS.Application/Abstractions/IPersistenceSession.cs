@@ -1,4 +1,5 @@
 using WanxiangPOS.Domain.Goods;
+using WanxiangPOS.Domain.Inventory;
 using WanxiangPOS.Domain.System;
 
 namespace WanxiangPOS.Application.Abstractions;
@@ -83,6 +84,20 @@ public interface IPersistenceSession : IAsyncDisposable
     Task<MemberLevel?> FindMemberLevelByIdAsync(long id, CancellationToken ct = default);
     Task AddMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
     Task RemoveMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
+
+    // P2.3 库存 / 盘点 / 流水
+    Task<List<InventoryDoc>> ListInventoryDocsAsync(CancellationToken ct = default);
+    Task AddInventoryDocAsync(InventoryDoc doc, CancellationToken ct = default);
+    Task<List<InventoryDocItem>> ListInventoryDocItemsAsync(CancellationToken ct = default);
+    Task AddInventoryDocItemAsync(InventoryDocItem item, CancellationToken ct = default);
+    Task<List<StockLog>> ListStockLogsAsync(CancellationToken ct = default);
+    Task AddStockLogAsync(StockLog log, CancellationToken ct = default);
+    Task<List<TurnoverWarningSnapshot>> ListTurnoverWarningSnapshotsAsync(CancellationToken ct = default);
+    Task AddTurnoverWarningSnapshotAsync(TurnoverWarningSnapshot snapshot, CancellationToken ct = default);
+    /// <summary>原子扣减库存，返回受影响行数（旧版 CAS：WHERE stock &gt;= qty）。</summary>
+    Task<int> DeductStockAtomicallyAsync(long goodsId, decimal qty, CancellationToken ct = default);
+    /// <summary>原子加回库存（退货/会员退回），返回受影响行数。</summary>
+    Task<int> AddStockAtomicallyAsync(long goodsId, decimal qty, CancellationToken ct = default);
 }
 
 /// <summary>
