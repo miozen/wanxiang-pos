@@ -172,4 +172,6 @@
 - **P2.2 阶段结论**：用户授权进入 P2.3，P2.2 返工结果被接受；P2.2 状态更新为"已完成（用户授权进入下一阶段）"。
 - **旧版只读核查**：已完成 Java 后端（`GmsInventoryDocServiceImpl`/`GmsStockCommandService`/`GmsStockLogQueryServiceImpl`/`GmsGoodsStockService`/Mapper/Flyway）、Vue 前端（入库/盘点/报损/流水/分析/周转/SmartGoodsSelector）与 v1.0.14 真实备份表结构（`gms_inventory_doc`/`_item`/`gms_inventory_order`/`_detail`/`gms_stock_log`）的核查，全程未写入旧版项目。
 - **对比清单**：已产出 `docs/P23_INVENTORY_MAPPING.md`，逐项覆盖数据映射、后端行为（WMA 公式、CAS、doc_type/单号前缀、流水算法）、界面操作与布局（列序/文案/按钮/确认弹窗/配色）、权限菜单，并列出 **7 项待用户确认事项**。
-- **当前状态**：P2.3 处于对比清单确认阶段，**确认前不编码**；未产生任何新版库存代码、迁移或测试。
+- **用户裁决（D-024）**：原文"手工改库存要写流水，其余全部按旧版复刻"。7 项全部落地：分析/周转纳入 P2.3；遗留双轨表仅留 P6 映射；手工改库存写 `MANUAL` 流水（唯一变更）；int 截断忠实复刻；流水查询无权限校验；buildLog 留空保留；独立菜单页（不并页签）。
+- **清单已确认**：`docs/P23_INVENTORY_MAPPING.md` 所有项状态改为"已确认（D-024）"，并补齐 4.6 节进销存财报（含各列 SUM/ABS 公式、lossAmount 公式、intValue 截断口径）与周转预警（3/14/60 天阈值、补货公式、快照统计）详细对比。
+- **当前状态**：进入 P2.3 编码阶段；尚未产生新版库存代码、迁移或测试。
