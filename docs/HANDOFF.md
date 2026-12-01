@@ -189,4 +189,5 @@
 - **本地验证**：Debug/Release 构建均 0 警告 0 错误；全量自动化测试 **90/90 通过**（Domain 41、Integration 31、Desktop 18）。
 - **自包含验证**：`win-x64 --self-contained true` 发布到 `p23-publish` 成功；首启退出码 0，`CurrentMigration=20261201014839_P23TurnoverSnapshot`、`AdminUserCreated=true`、`journal_mode=wal`、`synchronous=2`；第二实例退出码 2 且 `BlockedBySingleInstance=true`。
 - **UI 结构验证**：新增 STA 用例实际加载 `InventoryManagementWindow` XAML 并确认 7 个页面全部存在，无 `StaticResource` / 绑定加载错误。
+- **Git 与 CI**：提交 `afbee96` 已通过 SSH 443 推送到 `dev`（42 文件、+6011 行）；GitHub Actions 运行 `46558456940` 结论 `success`，`build-and-test` 的 Release 构建与自动化测试步骤全绿。
 - **当前状态**：编码与自动化验证完成，等待用户按 `P23_INVENTORY_MAPPING.md` 第 7 节进行人工验收；不自动进入 P3/会员档案切片。
