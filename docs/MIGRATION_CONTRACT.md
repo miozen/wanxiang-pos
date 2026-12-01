@@ -215,5 +215,5 @@ P2.4 会员档案的逐项对比清单见 `docs/P24_MEMBER_PROFILE_MAPPING.md`�
 - Application 用例：`MemberManagementService` 覆盖列表/详情、新增/编辑/逻辑删除、删除守卫、按手机号导入累加与复活、模板/资产导出、沉睡会员、排行榜、Top20、原始日志查询、合并预览/幂等执行；所有入口在 Application 层校验 `member.view/add/edit/delete`。
 - WPF 界面：主窗口新增“会员档案”按钮并按会员权限码联动；`MemberManagementWindow` 含会员档案/资产流水/沉睡与排行/会员合并 4 页，另有会员编辑、品牌等级下拉、全景画像与 Top20 弹窗；按当前 WPF 统一风格组织，操作路径与信息项完整即可。
 - 完整迁移边界：充值/红冲、权益中心与聚合资产权益历史仍留 P4/P5，但不是“不做”；相关最小兼容表已在本切片创建以保证删除守卫、导入发券、合并与 Top20 可完整复刻。
-- 快速定位（用户两次反馈后按 D-022 逐行核对旧版修正）：`SearchMembersAsync` 对齐旧版 `PosServiceImpl.listMember`，仅按 `name`/`phone` 模糊匹配，不查卡号、不排序、不截断；`MemberQuickSearchPolicy` 复刻旧版前端“纯数字少于 4 位不发请求”与上下键到头停止；WPF 复刻 `el-select remote` 交互——输入即搜（300ms 防抖）、**内联下拉紧贴输入框展开**、上下键导航、回车选当前项（未高亮时选第一条）、点击项后才按该会员 `code` 过滤表格，不再固定取第一条。
+- 快速定位（用户两次反馈后按 D-022 逐行核对旧版修正）：`SearchMembersAsync` 对齐旧版 `PosServiceImpl.listMember`，仅按 `name`/`phone` 模糊匹配，不查卡号、不排序、不截断；`MemberQuickSearchPolicy` 复刻旧版前端“纯数字少于 4 位不发请求”与上下键到头停止；WPF 复刻 `el-select remote` 交互——输入即搜（300ms 防抖）、**锚定输入框的浮层下拉（与输入框同宽、不参与布局、浮在档案列表之上）**、上下键导航、回车选当前项（未高亮时选第一条）、点击项后才按该会员 `code` 过滤表格，不再固定取第一条。
 - 疑似缺陷与风险：手机号后端校验、卡号 DB 唯一约束、编辑写回券额、导入幂等、导出含已删会员、字典外等级码、删除守卫“非 0”判断、已删会员详情行为统一登记在 `docs/POST_MIGRATION_FIX_CANDIDATES.md`，迁移阶段不自行修正。

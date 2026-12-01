@@ -143,12 +143,12 @@ public partial class MemberManagementWindow : Window
             case Key.Enter:
                 e.Handled = true;
                 _quickSearchDebounce.Stop();
-                if (QuickCandidatePanel.Visibility != Visibility.Visible || QuickCandidatesList.Items.Count == 0)
+                if (!QuickCandidatePopup.IsOpen || QuickCandidatesList.Items.Count == 0)
                 {
                     await OnQuickLocateAsync();
                 }
 
-                if (QuickCandidatePanel.Visibility == Visibility.Visible && QuickCandidatesList.Items.Count > 0)
+                if (QuickCandidatePopup.IsOpen && QuickCandidatesList.Items.Count > 0)
                 {
                     // 旧版 default-first-option：未手动高亮时回车直接选第一条。
                     var index = QuickCandidatesList.SelectedIndex >= 0
@@ -157,7 +157,7 @@ public partial class MemberManagementWindow : Window
                     await LocateCandidateAsync((MemberOptionRow)QuickCandidatesList.Items[index]!);
                 }
                 break;
-            case Key.Escape when QuickCandidatePanel.Visibility == Visibility.Visible:
+            case Key.Escape when QuickCandidatePopup.IsOpen:
                 ClearQuickCandidates();
                 e.Handled = true;
                 break;
@@ -215,7 +215,7 @@ public partial class MemberManagementWindow : Window
             QuickCandidatesList.ItemsSource = matches.Select(MemberOptionRow.From).ToList();
             QuickCandidatesList.SelectedIndex = -1;
             _suppressQuickSelection = false;
-            QuickCandidatePanel.Visibility = Visibility.Visible;
+            QuickCandidatePopup.IsOpen = true;
             StatusText.Text = $"找到 {matches.Count} 位匹配会员，可用上下键选择或回车定位。";
         }
         catch (BusinessException ex)
@@ -263,7 +263,7 @@ public partial class MemberManagementWindow : Window
         _suppressQuickSelection = true;
         QuickCandidatesList.ItemsSource = null;
         QuickCandidatesList.SelectedIndex = -1;
-        QuickCandidatePanel.Visibility = Visibility.Collapsed;
+        QuickCandidatePopup.IsOpen = false;
         _suppressQuickSelection = false;
     }
 

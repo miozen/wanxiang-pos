@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using WanxiangPOS.Application.Abstractions;
@@ -61,7 +62,7 @@ public sealed class P24MemberUiTests
 
                     foreach (var controlName in new[]
                              {
-                                 "QuickSearchBox", "QuickCandidatePanel", "QuickCandidatesList",
+                                 "QuickSearchBox", "QuickCandidatePopup", "QuickCandidatesList",
                                  "AddButton", "EditButton", "DeleteButton", "TemplateButton",
                                  "ImportButton", "ExportButton", "MembersGrid", "LogsGrid", "DormantGrid",
                                  "RankGrid", "MergeSourceCombo", "MergeTargetCombo", "MergeRequestNoBox", "StatusText"
@@ -71,6 +72,16 @@ public sealed class P24MemberUiTests
                         {
                             throw new Exception($"Missing control: {controlName}");
                         }
+                    }
+
+                    var popup = (Popup)window.FindName("QuickCandidatePopup")!;
+                    if (popup.IsOpen)
+                    {
+                        throw new Exception("Quick candidate popup must start closed.");
+                    }
+                    if (!ReferenceEquals(popup.PlacementTarget, window.FindName("QuickSearchBox")))
+                    {
+                        throw new Exception("Quick candidate popup must be anchored to the search box.");
                     }
 
                     window.Close();

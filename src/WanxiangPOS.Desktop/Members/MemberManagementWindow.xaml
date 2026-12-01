@@ -47,10 +47,6 @@
 
         <Border Grid.Row="1" Style="{StaticResource MemberCard}">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="220" />
@@ -59,9 +55,37 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Text="快速定位" VerticalAlignment="Center" Foreground="#475569" Margin="0,0,10,0" />
-                <TextBox x:Name="QuickSearchBox" Grid.Column="1" Height="34" VerticalContentAlignment="Center"
-                         ToolTip="输入会员名称或手机号；纯数字至少 4 位，候选自动出现"
-                         TextChanged="OnQuickSearchTextChanged" KeyDown="OnQuickSearchKeyDown" />
+                <Grid Grid.Column="1">
+                    <TextBox x:Name="QuickSearchBox" Height="34" VerticalContentAlignment="Center"
+                             ToolTip="输入会员名称或手机号；纯数字至少 4 位，候选自动出现"
+                             TextChanged="OnQuickSearchTextChanged" KeyDown="OnQuickSearchKeyDown" />
+                    <Popup x:Name="QuickCandidatePopup"
+                           PlacementTarget="{Binding ElementName=QuickSearchBox}" Placement="Bottom"
+                           VerticalOffset="2" Width="{Binding ActualWidth, ElementName=QuickSearchBox}"
+                           MaxHeight="260" StaysOpen="False">
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4">
+                            <ListBox x:Name="QuickCandidatesList" BorderThickness="0" MaxHeight="240"
+                                     SelectionChanged="OnQuickCandidateSelectionChanged"
+                                     PreviewKeyDown="OnQuickCandidatesKeyDown">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="8,4">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#0F172A" />
+                                                <TextBlock Text="{Binding Phone}" Foreground="#64748B" Margin="12,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Text="{Binding Code}" Foreground="#94A3B8" FontSize="11" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                </Grid>
                 <Button x:Name="QuickLocateButton" Grid.Column="2" Content="定位会员" Style="{StaticResource MemberPrimary}"
                         Margin="10,0,18,0" Click="OnQuickLocateClick" />
 
@@ -74,28 +98,6 @@
                     <Button x:Name="ExportButton" Content="导出资产" Style="{StaticResource MemberPrimary}" Margin="0,0,8,0" Click="OnExportClick" />
                     <Button x:Name="RefreshButton" Content="刷新" Height="34" Width="70" Click="OnRefreshClick" />
                 </WrapPanel>
-
-                <Border x:Name="QuickCandidatePanel" Grid.Row="1" Grid.Column="1" Visibility="Collapsed"
-                        Margin="0,6,0,0" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4">
-                    <ListBox x:Name="QuickCandidatesList" BorderThickness="0" MaxHeight="240"
-                             SelectionChanged="OnQuickCandidateSelectionChanged" PreviewKeyDown="OnQuickCandidatesKeyDown">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="8,4">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#0F172A" />
-                                        <TextBlock Text="{Binding Phone}" Foreground="#64748B" Margin="12,0,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Row="1" Text="{Binding Code}" Foreground="#94A3B8" FontSize="11" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </Border>
             </Grid>
         </Border>
 
