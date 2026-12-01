@@ -102,6 +102,9 @@ public sealed class MemberManagementService
         }, ct);
     }
 
+    // 对齐旧版 POS 搜会员 /ums/member/pos-search：
+    // 仅按姓名或手机号模糊匹配（不查卡号），返回全部命中候选，不排序、不截断。
+    // 纯数字最少 4 位的输入拦截属于旧版前端规则，放在 Desktop 层。
     public Task<List<MemberView>> SearchMembersAsync(string keyword, CancellationToken ct = default)
     {
         _currentUser.EnsurePermission(PermissionCatalog.MemberView);
@@ -111,10 +114,8 @@ public sealed class MemberManagementService
             var members = (await session.ListMembersAsync(ct))
                 .Where(x => !x.Deleted)
                 .Where(x => term.Length == 0 || x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                            x.Phone.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                            x.Code.Contains(term, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(x => x.Name, StringComparer.Ordinal)
-                .Take(50)
+                            x.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(x => x.Id)
                 .ToList();
             return await BuildMemberViewsAsync(session, members, ct);
         }, ct);

@@ -162,6 +162,50 @@ public sealed class P24MemberProfileTests : IDisposable
     }
 
     [Fact]
+    public async Task QuickSearch_ReturnsEveryPhoneMatch_AndDoesNotMatchCardNumber()
+    {
+        var storage = CreateStorage();
+        await using var sp = BuildProvider(storage);
+        await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
+        await LoginAdminAsync(sp);
+
+        var service = sp.GetRequiredService<MemberManagementService>();
+        var first = await AddMemberAsync(service, "尾号相同甲", "13800138000");
+        var second = await AddMemberAsync(service, "尾号相同乙", "13900138000");
+        var other = await AddMemberAsync(service, "无关会员", "13700137000");
+
+        var matches = await service.SearchMembersAsync("8000");
+        Assert.Equal(2, matches.Count);
+        Assert.Contains(matches, x => x.Id == first);
+        Assert.Contains(matches, x => x.Id == second);
+        Assert.DoesNotContain(matches, x => x.Id == other);
+
+        // 旧版 pos-search 只按姓名/手机号模糊查，不提供“按完整卡号搜索”。
+        var detail = await service.GetDetailAsync(first);
+        Assert.NotNull(detail);
+        var byCode = await service.SearchMembersAsync(detail!.Code);
+        Assert.DoesNotContain(byCode, x => x.Id == first && !x.Phone.Contains(detail.Code, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task QuickSearch_ReturnsAllCandidatesWithoutTruncation()
+    {
+        var storage = CreateStorage();
+        await using var sp = BuildProvider(storage);
+        await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
+        await LoginAdminAsync(sp);
+
+        var service = sp.GetRequiredService<MemberManagementService>();
+        for (var i = 0; i < 55; i++)
+        {
+            await AddMemberAsync(service, $"候选会员{i:D2}", $"138{i:D4}9000");
+        }
+
+        var matches = await service.SearchMembersAsync("9000");
+        Assert.Equal(55, matches.Count);
+    }
+
+    [Fact]
     public async Task MemberOperations_AreCheckedInApplicationLayer()
     {
         var storage = CreateStorage();

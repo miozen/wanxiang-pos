@@ -55,8 +55,33 @@
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Text="快速定位" VerticalAlignment="Center" Foreground="#475569" Margin="0,0,10,0" />
-                <TextBox x:Name="QuickSearchBox" Grid.Column="1" Height="34" VerticalContentAlignment="Center"
-                         ToolTip="支持会员名称、卡号或手机号" KeyDown="OnQuickSearchKeyDown" />
+                <Grid Grid.Column="1">
+                    <TextBox x:Name="QuickSearchBox" Height="34" VerticalContentAlignment="Center"
+                             ToolTip="支持会员名称或手机号；纯数字至少输入 4 位" KeyDown="OnQuickSearchKeyDown" />
+                    <Popup x:Name="QuickCandidatePopup" PlacementTarget="{Binding ElementName=QuickSearchBox}"
+                           Placement="Bottom" Width="420" MaxHeight="300" StaysOpen="True">
+                        <Border Background="White" BorderBrush="#CBD5E1" BorderThickness="1">
+                            <ListBox x:Name="QuickCandidatesList" BorderThickness="0" MaxHeight="270"
+                                     SelectionChanged="OnQuickCandidateSelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="8,4">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#0F172A" />
+                                                <TextBlock Text="{Binding Phone}" Foreground="#64748B" Margin="12,0,0,0" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="1" Text="{Binding Code}" Foreground="#94A3B8" FontSize="11" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                </Grid>
                 <Button x:Name="QuickLocateButton" Grid.Column="2" Content="定位会员" Style="{StaticResource MemberPrimary}"
                         Margin="10,0,18,0" Click="OnQuickLocateClick" />
 

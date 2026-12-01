@@ -61,7 +61,8 @@ public sealed class P24MemberUiTests
 
                     foreach (var controlName in new[]
                              {
-                                 "QuickSearchBox", "AddButton", "EditButton", "DeleteButton", "TemplateButton",
+                                 "QuickSearchBox", "QuickCandidatePopup", "QuickCandidatesList",
+                                 "AddButton", "EditButton", "DeleteButton", "TemplateButton",
                                  "ImportButton", "ExportButton", "MembersGrid", "LogsGrid", "DormantGrid",
                                  "RankGrid", "MergeSourceCombo", "MergeTargetCombo", "MergeRequestNoBox", "StatusText"
                              })
@@ -101,6 +102,19 @@ public sealed class P24MemberUiTests
             Permissions: new HashSet<string>([PermissionCatalog.MemberView], StringComparer.Ordinal)));
         Assert.True(MenuPermissionPolicy.CanManageMembers(session));
         Assert.False(MenuPermissionPolicy.CanManageMembers(new CurrentUserSession()));
+    }
+
+    [Fact]
+    public void MemberQuickSearch_UsesLegacyDigitThreshold()
+    {
+        Assert.False(MemberQuickSearchPolicy.ShouldSearch(""));
+        Assert.False(MemberQuickSearchPolicy.ShouldSearch("   "));
+        Assert.False(MemberQuickSearchPolicy.ShouldSearch("123"));
+        Assert.True(MemberQuickSearchPolicy.ShouldSearch("1234"));
+        Assert.True(MemberQuickSearchPolicy.ShouldSearch("张"));
+        Assert.True(MemberQuickSearchPolicy.ShouldSearch(" 张 "));
+        Assert.True(MemberQuickSearchPolicy.IsPureDigits("8000"));
+        Assert.False(MemberQuickSearchPolicy.IsPureDigits("张8000"));
     }
 
     [Fact]

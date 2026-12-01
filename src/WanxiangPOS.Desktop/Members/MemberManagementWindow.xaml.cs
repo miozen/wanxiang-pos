@@ -16,6 +16,7 @@ public partial class MemberManagementWindow : Window
 
     private readonly MemberManagementService _service;
     private readonly CurrentUserSession _currentUser;
+    private bool _suppressQuickSelection;
     private MemberCatalogView _catalog = new(new List<MemberBrandOptionView>(), new List<MemberLevelOptionView>());
 
     public MemberManagementWindow(MemberManagementService service, CurrentUserSession currentUser)
@@ -118,28 +119,58 @@ public partial class MemberManagementWindow : Window
     private async Task OnQuickLocateAsync()
     {
         var term = QuickSearchBox.Text.Trim();
-        if (term.Length == 0)
+        if (!MemberQuickSearchPolicy.ShouldSearch(term))
         {
-            await LoadAsync();
+            ClearQuickCandidates();
+            StatusText.Text = term.Length == 0
+                ? "请输入会员名称或手机号。"
+                : "纯数字请输入至少 4 位。";
             return;
         }
 
         try
         {
+            // 旧版 pos-search 返回全部候选，由用户从下拉中点选，绝不自动取第一条。
             var matches = await _service.SearchMembersAsync(term);
+            _suppressQuickSelection = true;
+            QuickCandidatesList.ItemsSource = matches.Select(MemberOptionRow.From).ToList();
+            QuickCandidatesList.SelectedItem = null;
             if (matches.Count == 0)
             {
+                QuickCandidatePopup.IsOpen = false;
                 StatusText.Text = "未找到匹配的会员。";
                 return;
             }
 
-            var first = matches[0];
-            CodeFilterBox.Text = first.Code;
-            NameFilterBox.Text = string.Empty;
-            PhoneFilterBox.Text = string.Empty;
-            TypeFilterBox.Text = string.Empty;
-            await LoadMembersAsync(new MemberQuery(first.Code, null, null, null, Size: 200));
-            StatusText.Text = $"已定位会员：{first.Name}（{first.Code} / {first.Phone}）。";
+            QuickCandidatePopup.IsOpen = true;
+            StatusText.Text = $"找到 {matches.Count} 位匹配会员，请从列表中选择一位。";
+        }
+        catch (BusinessException ex)
+        {
+            StatusText.Text = ex.Message;
+        }
+        finally
+        {
+            _suppressQuickSelection = false;
+        }
+    }
+
+    private async void OnQuickCandidateSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressQuickSelection || QuickCandidatesList.SelectedItem is not MemberOptionRow option)
+        {
+            return;
+        }
+
+        QuickCandidatePopup.IsOpen = false;
+        CodeFilterBox.Text = option.Code;
+        NameFilterBox.Text = string.Empty;
+        PhoneFilterBox.Text = string.Empty;
+        TypeFilterBox.Text = string.Empty;
+        try
+        {
+            await LoadMembersAsync(new MemberQuery(option.Code, null, null, null, Size: 200));
+            StatusText.Text = $"已定位会员：{option.Name}（{option.Code} / {option.Phone}）。";
         }
         catch (BusinessException ex)
         {
@@ -147,8 +178,18 @@ public partial class MemberManagementWindow : Window
         }
     }
 
+    private void ClearQuickCandidates()
+    {
+        _suppressQuickSelection = true;
+        QuickCandidatesList.ItemsSource = null;
+        QuickCandidatesList.SelectedItem = null;
+        QuickCandidatePopup.IsOpen = false;
+        _suppressQuickSelection = false;
+    }
+
     private async void OnSearchClick(object sender, RoutedEventArgs e)
     {
+        ClearQuickCandidates();
         var query = new MemberQuery(
             CodeFilterBox.Text.Trim(),
             NameFilterBox.Text.Trim(),
@@ -165,6 +206,7 @@ public partial class MemberManagementWindow : Window
         PhoneFilterBox.Text = string.Empty;
         TypeFilterBox.Text = string.Empty;
         QuickSearchBox.Text = string.Empty;
+        ClearQuickCandidates();
         await LoadAsync();
         StatusText.Text = "会员档案已刷新。";
     }
