@@ -109,7 +109,7 @@ public sealed class P22GoodsCatalogTests : IDisposable
     }
 
     [Fact]
-    public async Task LevelPriceCouponEffective_FollowsBrandCouponPolicy()
+    public async Task LevelPriceCouponEffective_FollowsProductBrandPricingPolicy()
     {
         var storage = CreateStorage();
         await using var sp = BuildProvider(storage);
@@ -117,7 +117,6 @@ public sealed class P22GoodsCatalogTests : IDisposable
         var auth = sp.GetRequiredService<AuthenticationService>();
         await auth.LoginAsync("admin", SystemBootstrapService.InitialAdminPassword);
         var goods = sp.GetRequiredService<GoodsManagementService>();
-        var store = sp.GetRequiredService<StoreConfigService>();
 
         var brandId = await goods.AddBrandAsync(new CreateProductBrandRequest("绿叶", null, null));
         var productId = await goods.AddProductAsync(new CreateProductRequest(
@@ -127,9 +126,135 @@ public sealed class P22GoodsCatalogTests : IDisposable
         var before = Assert.Single(await goods.GetLevelPricesAsync(productId));
         Assert.False(before.CouponEffective);
 
-        await store.AddBrandConfigAsync(new UpsertBrandConfigRequest("绿叶", "绿叶", CouponEnabled: true));
+        // 旧版 sys_brand_config 按品牌ID绑定：券双轨开关归属商品品牌，而非门店品牌配置。
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(true, "VIP"));
         var after = Assert.Single(await goods.GetLevelPricesAsync(productId));
         Assert.True(after.CouponEffective);
+    }
+
+    [Fact]
+    public async Task BrandPriceMatrix_OpenLevelsDriveContext_AndMatrixWritesClampCoupon()
+    {
+        var storage = CreateStorage();
+        await using var sp = BuildProvider(storage);
+        await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
+        var auth = sp.GetRequiredService<AuthenticationService>();
+        await auth.LoginAsync("admin", SystemBootstrapService.InitialAdminPassword);
+        var goods = sp.GetRequiredService<GoodsManagementService>();
+
+        await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("LY_HG", "绿叶黄金", 1, true));
+        await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("LY_VIP", "绿叶贵宾", 2, true));
+        await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("WY_TS", "宛伊体验", 1, true));
+
+        var brandId = await goods.AddBrandAsync(new CreateProductBrandRequest("绿叶", null, null));
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(true, " ly_hg, LY_VIP "));
+
+        var context = await goods.GetPriceMatrixContextAsync(brandId, null);
+        Assert.True(context.CouponEnabled);
+        Assert.Equal(new[] { "LY_HG", "LY_VIP" }, context.OpenLevels.Select(x => x.LevelCode));
+        Assert.Empty(context.ExistingPrices);
+
+        var productId = await goods.AddProductAsync(new CreateProductRequest(
+            brandId, null, "M1", "矩阵商品", 5m, 10m, null, null, null, true, false,
+            new List<LevelPriceInput>
+            {
+                new("LY_HG", 7m, 5m),
+                new("LY_VIP", 8m, 20m) // 券额超过售价，应被钳制为售价 10
+            }));
+
+        var prices = await goods.GetLevelPricesAsync(productId);
+        Assert.Equal(2, prices.Count);
+        Assert.Equal(5m, prices.Single(x => x.LevelCode == "LY_HG").MemberCoupon);
+        Assert.Equal(10m, prices.Single(x => x.LevelCode == "LY_VIP").MemberCoupon);
+        Assert.All(prices, x => Assert.True(x.CouponEffective));
+
+        var editContext = await goods.GetPriceMatrixContextAsync(brandId, productId);
+        Assert.Equal(2, editContext.ExistingPrices.Count);
+        Assert.Equal(7m, editContext.ExistingPrices["LY_HG"].MemberPrice);
+
+        await goods.UpdateProductAsync(productId, new UpdateProductRequest(
+            brandId, null, "M1", "矩阵商品", 5m, 10m, null, null, null, true, false, "SALE",
+            new List<LevelPriceInput> { new("LY_HG", 6m, 2m) }));
+        var updated = await goods.GetLevelPricesAsync(productId);
+        var only = Assert.Single(updated);
+        Assert.Equal("LY_HG", only.LevelCode);
+        Assert.Equal(6m, only.MemberPrice);
+        Assert.Equal(2m, only.MemberCoupon);
+
+        // 提交非品牌开放等级必须被拒绝，防止绕过矩阵上下文写入脏数据。
+        var notOpen = await Assert.ThrowsAsync<BusinessException>(() => goods.UpdateProductAsync(productId,
+            new UpdateProductRequest(
+                brandId, null, "M1", "矩阵商品", 5m, 10m, null, null, null, true, false, "SALE",
+                new List<LevelPriceInput> { new("WY_TS", 1m, 0m) })));
+        Assert.Equal(BizErrorCode.ValidationFailed, notOpen.ErrorCode);
+    }
+
+    [Fact]
+    public async Task NonCouponBrand_ZeroesMatrixCoupon()
+    {
+        var storage = CreateStorage();
+        await using var sp = BuildProvider(storage);
+        await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
+        var auth = sp.GetRequiredService<AuthenticationService>();
+        await auth.LoginAsync("admin", SystemBootstrapService.InitialAdminPassword);
+        var goods = sp.GetRequiredService<GoodsManagementService>();
+
+        await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("WY_TS", "宛伊体验", 1, true));
+        var brandId = await goods.AddBrandAsync(new CreateProductBrandRequest("宛伊", null, null));
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(false, "WY_TS"));
+
+        var productId = await goods.AddProductAsync(new CreateProductRequest(
+            brandId, null, "N1", "非双轨商品", 2m, 6m, null, null, null, true, false,
+            new List<LevelPriceInput> { new("WY_TS", 3m, 9m) }));
+
+        var price = Assert.Single(await goods.GetLevelPricesAsync(productId));
+        Assert.Equal(3m, price.MemberPrice);
+        Assert.Equal(0m, price.MemberCoupon);
+        Assert.False(price.CouponEffective);
+    }
+
+    [Fact]
+    public async Task MemberLevelDictionary_DeletionGuardsAndPermissions()
+    {
+        var storage = CreateStorage();
+        await using var sp = BuildProvider(storage);
+        await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
+        var auth = sp.GetRequiredService<AuthenticationService>();
+        await auth.LoginAsync("admin", SystemBootstrapService.InitialAdminPassword);
+        var goods = sp.GetRequiredService<GoodsManagementService>();
+
+        var levelId = await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("WY_TS", "宛伊体验", 1, true));
+        var brandId = await goods.AddBrandAsync(new CreateProductBrandRequest("宛伊", null, null));
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(false, "WY_TS"));
+
+        var openByBrand = await Assert.ThrowsAsync<BusinessException>(() => goods.RemoveMemberLevelAsync(levelId));
+        Assert.Equal(BizErrorCode.ValidationFailed, openByBrand.ErrorCode);
+
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(false, null));
+        await goods.RemoveMemberLevelAsync(levelId);
+        Assert.DoesNotContain(await goods.ListMemberLevelsAsync(), x => x.LevelCode == "WY_TS");
+
+        var secondId = await goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("AM_VIP", "艾美贵宾", 2, true));
+        await goods.SetBrandPricingAsync(brandId, new SetBrandPricingRequest(false, "AM_VIP"));
+        await goods.AddProductAsync(new CreateProductRequest(
+            brandId, null, "L1", "等级引用商品", 1m, 4m, null, null, null, true, false,
+            new List<LevelPriceInput> { new("AM_VIP", 2m, 0m) }));
+        var usedByPrice = await Assert.ThrowsAsync<BusinessException>(() => goods.RemoveMemberLevelAsync(secondId));
+        Assert.Equal(BizErrorCode.ValidationFailed, usedByPrice.ErrorCode);
+
+        // 只读角色可查看等级字典，但不能维护。
+        var roles = sp.GetRequiredService<RoleManagementService>();
+        var users = sp.GetRequiredService<UserManagementService>();
+        var viewerRole = await roles.CreateRoleAsync("LEVEL_VIEWER", "等级查看员", null);
+        await roles.SetRolePermissionsAsync(viewerRole, [PermissionCatalog.GoodsView]);
+        await users.CreateUserAsync(new CreateUserRequest("levelviewer", "等级查看员", "Viewer@12345", [viewerRole]));
+        auth.Logout();
+        await auth.LoginAsync("levelviewer", "Viewer@12345");
+        Assert.NotEmpty(await goods.ListMemberLevelsAsync());
+        var forbidden = await Assert.ThrowsAsync<BusinessException>(() =>
+            goods.UpsertMemberLevelAsync(new UpsertMemberLevelRequest("XX", "越权", 0, true)));
+        Assert.Equal(BizErrorCode.Forbidden, forbidden.ErrorCode);
+        auth.Logout();
     }
 
     [Fact]
@@ -147,7 +272,7 @@ public sealed class P22GoodsCatalogTests : IDisposable
 
         await using var sp = BuildProvider(storage);
         var summary = await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
-        Assert.Equal("20261201000917_P22GoodsCatalog", summary.DatabaseInit.CurrentMigration);
+        Assert.Equal("20261201004809_P22BrandPriceMatrix", summary.DatabaseInit.CurrentMigration);
         Assert.True(summary.DatabaseInit.WasExistingDatabaseMigrated);
         // 显式迁移到 P2.1 结构时只建表、未写入 admin 数据行，因此启动时补建管理员属预期行为
         Assert.True(summary.IdentityBootstrap.AdminUserCreated);

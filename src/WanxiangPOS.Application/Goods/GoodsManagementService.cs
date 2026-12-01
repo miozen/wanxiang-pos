@@ -47,7 +47,8 @@ public sealed class GoodsManagementService
             var brandViews = brands
                 .OrderBy(x => x.Name, StringComparer.Ordinal)
                 .Select(b => new ProductBrandView(
-                    b.Id, b.Name, b.Logo, b.Description, products.Count(p => p.BrandId == b.Id)))
+                    b.Id, b.Name, b.Logo, b.Description, products.Count(p => p.BrandId == b.Id),
+                    b.CouponEnabled, b.LevelCodes))
                 .ToList();
             var categoryViews = categories
                 .OrderBy(x => x.ParentId).ThenBy(x => x.Name, StringComparer.Ordinal)
@@ -121,7 +122,176 @@ public sealed class GoodsManagementService
         }, ct);
     }
 
+    // ---------- 会员等级字典 ----------
+
+    public Task<List<MemberLevelView>> ListMemberLevelsAsync(CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsView);
+        return ReadAsync(async session =>
+        {
+            var levels = await session.ListMemberLevelsAsync(ct);
+            return levels.OrderBy(x => x.SortOrder).ThenBy(x => x.LevelCode, StringComparer.Ordinal)
+                .Select(x => new MemberLevelView(x.Id, x.LevelCode, x.DisplayName, x.SortOrder, x.Enabled))
+                .ToList();
+        }, ct);
+    }
+
+    public Task<long> UpsertMemberLevelAsync(UpsertMemberLevelRequest request, CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsEdit);
+        ArgumentNullException.ThrowIfNull(request);
+        return _writeCoordinator.ExecuteWriteAsync(async token =>
+        {
+            await using var session = await _sessionFactory.CreateSessionAsync(token);
+            await session.BeginTransactionAsync(token);
+            try
+            {
+                var code = request.LevelCode.Trim().ToUpperInvariant();
+                var existing = await session.FindMemberLevelByCodeAsync(code, token);
+                if (existing is not null)
+                {
+                    existing.Update(code, request.DisplayName, request.SortOrder, request.Enabled, DateTime.UtcNow);
+                    await session.SaveChangesAsync(token);
+                    await session.CommitAsync(token);
+                    return existing.Id;
+                }
+
+                var level = MemberLevel.Create(code, request.DisplayName, request.SortOrder, request.Enabled, DateTime.UtcNow);
+                await session.AddMemberLevelAsync(level, token);
+                await session.SaveChangesAsync(token);
+                await session.CommitAsync(token);
+                _logger.LogInformation("新增会员等级成功。LevelCode={LevelCode}", code);
+                return level.Id;
+            }
+            catch
+            {
+                await session.RollbackAsync(token);
+                throw;
+            }
+        }, ct);
+    }
+
+    public Task SetMemberLevelEnabledAsync(long id, bool enabled, CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsEdit);
+        return _writeCoordinator.ExecuteWriteAsync(async token =>
+        {
+            await using var session = await _sessionFactory.CreateSessionAsync(token);
+            await session.BeginTransactionAsync(token);
+            try
+            {
+                var level = await session.FindMemberLevelByIdAsync(id, token)
+                    ?? throw new BusinessException(BizErrorCode.ValidationFailed, "会员等级不存在。");
+                level.SetEnabled(enabled, DateTime.UtcNow);
+                await session.SaveChangesAsync(token);
+                await session.CommitAsync(token);
+            }
+            catch
+            {
+                await session.RollbackAsync(token);
+                throw;
+            }
+        }, ct);
+    }
+
+    public Task RemoveMemberLevelAsync(long id, CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsEdit);
+        return _writeCoordinator.ExecuteWriteAsync(async token =>
+        {
+            await using var session = await _sessionFactory.CreateSessionAsync(token);
+            await session.BeginTransactionAsync(token);
+            try
+            {
+                var level = await session.FindMemberLevelByIdAsync(id, token)
+                    ?? throw new BusinessException(BizErrorCode.ValidationFailed, "会员等级不存在。");
+                // 若已被任何品牌开放或已有等级价引用，禁止删除
+                var brands = await session.ListProductBrandsAsync(token);
+                if (brands.Any(b => b.GetOpenLevels().Contains(level.LevelCode, StringComparer.Ordinal)))
+                {
+                    throw new BusinessException(BizErrorCode.ValidationFailed, "该等级已被品牌开放，不能删除。");
+                }
+
+                var prices = await session.ListSkuLevelPricesAsync(token);
+                if (prices.Any(p => p.LevelCode == level.LevelCode))
+                {
+                    throw new BusinessException(BizErrorCode.ValidationFailed, "该等级已有商品价格配置，不能删除。");
+                }
+
+                await session.RemoveMemberLevelAsync(level, token);
+                await session.SaveChangesAsync(token);
+                await session.CommitAsync(token);
+            }
+            catch
+            {
+                await session.RollbackAsync(token);
+                throw;
+            }
+        }, ct);
+    }
+
     // ---------- 品牌 ----------
+
+    public Task SetBrandPricingAsync(long brandId, SetBrandPricingRequest request, CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsEdit);
+        ArgumentNullException.ThrowIfNull(request);
+        return _writeCoordinator.ExecuteWriteAsync(async token =>
+        {
+            await using var session = await _sessionFactory.CreateSessionAsync(token);
+            await session.BeginTransactionAsync(token);
+            try
+            {
+                var brand = await session.FindProductBrandByIdAsync(brandId, token)
+                    ?? throw new BusinessException(BizErrorCode.ValidationFailed, "品牌不存在。");
+                brand.SetPricingPolicy(request.CouponEnabled, request.LevelCodes, DateTime.UtcNow);
+                await session.SaveChangesAsync(token);
+                await session.CommitAsync(token);
+                _logger.LogInformation("品牌定价策略已更新。BrandId={BrandId}, CouponEnabled={CouponEnabled}", brandId, request.CouponEnabled);
+            }
+            catch
+            {
+                await session.RollbackAsync(token);
+                throw;
+            }
+        }, ct);
+    }
+
+    /// <summary>商品编辑弹窗的矩阵上下文：品牌开放等级 + 已有等级价/券额。</summary>
+    public Task<PriceMatrixContext> GetPriceMatrixContextAsync(long? brandId, long? productId, CancellationToken ct = default)
+    {
+        _currentUser.EnsurePermission(PermissionCatalog.GoodsView);
+        return ReadAsync(async session =>
+        {
+            if (brandId is null)
+            {
+                return new PriceMatrixContext(false, Array.Empty<MemberLevelView>(), new Dictionary<string, LevelPriceView>());
+            }
+
+            var brand = await session.FindProductBrandByIdAsync(brandId.Value, ct)
+                ?? throw new BusinessException(BizErrorCode.ValidationFailed, "品牌不存在。");
+            var openCodes = brand.GetOpenLevels().ToHashSet(StringComparer.Ordinal);
+            var allLevels = await session.ListMemberLevelsAsync(ct);
+            var openLevels = allLevels
+                .Where(x => x.Enabled && openCodes.Contains(x.LevelCode))
+                .OrderBy(x => x.SortOrder).ThenBy(x => x.LevelCode, StringComparer.Ordinal)
+                .Select(x => new MemberLevelView(x.Id, x.LevelCode, x.DisplayName, x.SortOrder, x.Enabled))
+                .ToList();
+
+            var existing = new Dictionary<string, LevelPriceView>(StringComparer.Ordinal);
+            if (productId.HasValue)
+            {
+                var prices = await session.ListLevelPricesBySkuAsync(productId.Value, ct);
+                foreach (var p in prices.Where(p => openCodes.Contains(p.LevelCode)))
+                {
+                    existing[p.LevelCode] = new LevelPriceView(
+                        p.Id, p.SkuId, p.LevelCode, p.MemberPrice, p.MemberCoupon, brand.CouponEnabled);
+                }
+            }
+
+            return new PriceMatrixContext(brand.CouponEnabled, openLevels, existing);
+        }, ct);
+    }
 
     public Task<long> AddBrandAsync(CreateProductBrandRequest request, CancellationToken ct = default)
     {
@@ -325,6 +495,9 @@ public sealed class GoodsManagementService
 
                 await session.AddProductAsync(product, token);
                 await session.SaveChangesAsync(token);
+                // 品牌开放等级 + 价券矩阵与商品同事务写入，避免半截商品档案。
+                await WriteLevelPricesAsync(session, product, request.LevelPrices, token);
+                await session.SaveChangesAsync(token);
                 await session.CommitAsync(token);
                 _logger.LogInformation("新增商品成功。ProductId={ProductId}, Barcode={Barcode}", product.Id, product.Barcode);
                 return product.Id;
@@ -364,6 +537,7 @@ public sealed class GoodsManagementService
                     DateTime.UtcNow);
                 product.SetStatus(request.Status, DateTime.UtcNow);
                 await ValidateProductRefsAsync(session, product, token);
+                await WriteLevelPricesAsync(session, product, request.LevelPrices, token);
                 await session.SaveChangesAsync(token);
                 await session.CommitAsync(token);
             }
@@ -562,7 +736,10 @@ public sealed class GoodsManagementService
 
     // ---------- 辅助 ----------
 
-    /// <summary>D-04：券额是否有效取决于所属品牌定价策略，未配置品牌按关闭处理。</summary>
+    /// <summary>
+    /// D-04：券额是否有效取决于商品所属品牌（旧版 sys_brand_config 按品牌ID绑定的 coupon_enabled），
+    /// 未配置品牌按关闭处理。
+    /// </summary>
     private static async Task<bool> IsBrandCouponEnabledAsync(IPersistenceSession session, long? brandId, CancellationToken ct)
     {
         if (brandId is null)
@@ -571,14 +748,92 @@ public sealed class GoodsManagementService
         }
 
         var brand = await session.FindProductBrandByIdAsync(brandId.Value, ct);
-        if (brand is null)
+        return brand?.CouponEnabled ?? false;
+    }
+
+    /// <summary>
+    /// 按旧版商品编辑弹窗的矩阵口径写入等级价：
+    /// 仅允许品牌开放等级；非价+券双轨品牌券额归零；券额钳制不超过商品售价；差量新增/更新/删除。
+    /// LevelPrices 为 null 表示保持原样（兼容不提交矩阵的旧调用），空集合表示清空矩阵。
+    /// </summary>
+    private static async Task WriteLevelPricesAsync(
+        IPersistenceSession session,
+        Product product,
+        IReadOnlyList<LevelPriceInput>? inputs,
+        CancellationToken ct)
+    {
+        if (inputs is null)
         {
-            return false;
+            return;
         }
 
-        var configs = await session.ListBrandConfigsAsync(ct);
-        var config = configs.FirstOrDefault(c => c.BrandCode.Equals(brand.Name, StringComparison.OrdinalIgnoreCase));
-        return config?.CouponEnabled ?? false;
+        var brand = product.BrandId.HasValue
+            ? await session.FindProductBrandByIdAsync(product.BrandId.Value, ct)
+            : null;
+        var openCodes = brand?.GetOpenLevels().ToHashSet(StringComparer.Ordinal)
+            ?? new HashSet<string>(StringComparer.Ordinal);
+
+        var desired = new Dictionary<string, (decimal Price, decimal Coupon)>(StringComparer.Ordinal);
+        foreach (var input in inputs)
+        {
+            var code = (input.LevelCode ?? string.Empty).Trim().ToUpperInvariant();
+            if (code.Length == 0)
+            {
+                throw new BusinessException(BizErrorCode.ValidationFailed, "会员等级编码不能为空。");
+            }
+
+            if (!openCodes.Contains(code))
+            {
+                throw new BusinessException(BizErrorCode.ValidationFailed, $"等级 {code} 未在品牌开放等级中。");
+            }
+
+            if (desired.ContainsKey(code))
+            {
+                throw new BusinessException(BizErrorCode.DuplicateLevelPrice, $"等级 {code} 重复配置。");
+            }
+
+            var price = PosMath.RoundHalfUp(input.MemberPrice, PosMath.MoneyScale);
+            if (price < 0m)
+            {
+                throw new BusinessException(BizErrorCode.ValidationFailed, $"等级 {code} 会员价不能为负数。");
+            }
+
+            var coupon = brand?.CouponEnabled == true
+                ? PosMath.RoundHalfUp(input.MemberCoupon, PosMath.MoneyScale)
+                : 0m;
+            if (coupon < 0m)
+            {
+                throw new BusinessException(BizErrorCode.ValidationFailed, $"等级 {code} 券额不能为负数。");
+            }
+
+            // 旧版 calcCoupon/calcPrice：券额不得超过售价，后端再做一次防守性钳制。
+            if (coupon > product.SalePrice)
+            {
+                coupon = product.SalePrice;
+            }
+
+            desired[code] = (price, coupon);
+        }
+
+        var existing = await session.ListLevelPricesBySkuAsync(product.Id, ct);
+        foreach (var item in existing.Where(item => !desired.ContainsKey(item.LevelCode)))
+        {
+            await session.RemoveLevelPriceAsync(item, ct);
+        }
+
+        foreach (var (code, value) in desired)
+        {
+            var tracked = await session.FindLevelPriceAsync(product.Id, code, ct);
+            if (tracked is not null)
+            {
+                tracked.Update(code, value.Price, value.Coupon, DateTime.UtcNow);
+            }
+            else
+            {
+                await session.AddLevelPriceAsync(
+                    SkuLevelPrice.Create(product.Id, code, value.Price, value.Coupon, DateTime.UtcNow), ct);
+            }
+        }
     }
 
     private static async Task ValidateParentAsync(IPersistenceSession session, long parentId, CancellationToken ct)

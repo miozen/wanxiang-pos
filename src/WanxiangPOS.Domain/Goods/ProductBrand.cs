@@ -4,7 +4,8 @@ namespace WanxiangPOS.Domain.Goods;
 
 /// <summary>
 /// 商品品牌档案（对应旧版 gms_brand，单店去租户）。与 System.BrandConfig 品牌定价策略区分：
-/// 本实体描述商品归属的品牌，BrandConfig 描述该品牌的用券定价策略。
+/// 本实体描述商品归属的品牌，并承载旧版 sys_brand_config 按品牌ID绑定的定价策略
+/// （CouponEnabled 价+券双轨开关、LevelCodes 开放的会员等级），供商品编辑弹窗动态生成价格矩阵。
 /// </summary>
 public sealed class ProductBrand
 {
@@ -12,6 +13,8 @@ public sealed class ProductBrand
     public string Name { get; private set; } = string.Empty;
     public string? Logo { get; private set; }
     public string? Description { get; private set; }
+    public bool CouponEnabled { get; private set; }
+    public string LevelCodes { get; private set; } = string.Empty;
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime UpdatedAtUtc { get; private set; }
 
@@ -26,8 +29,10 @@ public sealed class ProductBrand
         return brand;
     }
 
-    /// <summary>为 P6 历史数据导入保留原始主键。</summary>
-    public static ProductBrand Restore(long id, string name, string? logo, string? description, DateTime createdAtUtc, DateTime updatedAtUtc)
+    /// <summary>为 P6 历史数据导入保留原始主键与定价策略。</summary>
+    public static ProductBrand Restore(
+        long id, string name, string? logo, string? description,
+        bool couponEnabled, string? levelCodes, DateTime createdAtUtc, DateTime updatedAtUtc)
     {
         var brand = new ProductBrand
         {
@@ -36,6 +41,7 @@ public sealed class ProductBrand
             UpdatedAtUtc = updatedAtUtc
         };
         brand.Update(name, logo, description, updatedAtUtc);
+        brand.SetPricingPolicy(couponEnabled, levelCodes, updatedAtUtc);
         brand.Id = id;
         return brand;
     }
@@ -51,6 +57,52 @@ public sealed class ProductBrand
         Logo = NormalizeOptional(logo, 255);
         Description = NormalizeOptional(description, 500);
         UpdatedAtUtc = utcNow;
+    }
+
+    /// <summary>设置品牌定价策略：券双轨开关与该品牌开放的会员等级码集合。</summary>
+    public void SetPricingPolicy(bool couponEnabled, string? levelCodes, DateTime utcNow)
+    {
+        LevelCodes = NormalizeLevelCodes(levelCodes);
+        CouponEnabled = couponEnabled;
+        UpdatedAtUtc = utcNow;
+    }
+
+    /// <summary>解析开放的等级码集合（统一大写、去重、保序）。</summary>
+    public IReadOnlyList<string> GetOpenLevels()
+    {
+        if (string.IsNullOrWhiteSpace(LevelCodes))
+        {
+            return Array.Empty<string>();
+        }
+
+        return LevelCodes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => x.ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static string NormalizeLevelCodes(string? levelCodes)
+    {
+        if (string.IsNullOrWhiteSpace(levelCodes))
+        {
+            return string.Empty;
+        }
+
+        var codes = levelCodes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => x.ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (codes.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        if (codes.Any(x => x.Length > 32) || codes.Count > 50)
+        {
+            throw new BusinessException(BizErrorCode.ValidationFailed, "会员等级码过长或数量超过 50 个。");
+        }
+
+        return string.Join(',', codes);
     }
 
     private static string? NormalizeOptional(string? value, int maxLength)

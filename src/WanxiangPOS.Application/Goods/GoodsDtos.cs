@@ -5,7 +5,24 @@ public sealed record ProductBrandView(
     string Name,
     string? Logo,
     string? Description,
-    int GoodsCount);
+    int GoodsCount,
+    bool CouponEnabled,
+    string LevelCodes);
+
+public sealed record MemberLevelView(
+    long Id,
+    string LevelCode,
+    string DisplayName,
+    int SortOrder,
+    bool Enabled);
+
+public sealed record UpsertMemberLevelRequest(
+    string LevelCode,
+    string DisplayName,
+    int SortOrder,
+    bool Enabled);
+
+public sealed record SetBrandPricingRequest(bool CouponEnabled, string? LevelCodes);
 
 public sealed record ProductCategoryView(
     long Id,
@@ -56,6 +73,8 @@ public sealed record UpdateProductBrandRequest(string Name, string? Logo, string
 public sealed record CreateProductCategoryRequest(long ParentId, string Name, string? Icon);
 public sealed record UpdateProductCategoryRequest(string Name, string? Icon);
 
+public sealed record LevelPriceInput(string LevelCode, decimal MemberPrice, decimal MemberCoupon);
+
 public sealed record CreateProductRequest(
     long? BrandId,
     long? CategoryId,
@@ -67,7 +86,8 @@ public sealed record CreateProductRequest(
     string? Size,
     string? Description,
     bool IsDiscountParticipable,
-    bool IsCombo);
+    bool IsCombo,
+    IReadOnlyList<LevelPriceInput>? LevelPrices = null);
 
 public sealed record UpdateProductRequest(
     long? BrandId,
@@ -81,6 +101,13 @@ public sealed record UpdateProductRequest(
     string? Description,
     bool IsDiscountParticipable,
     bool IsCombo,
-    string Status);
+    string Status,
+    IReadOnlyList<LevelPriceInput>? LevelPrices = null);
+
+/// <summary>商品编辑弹窗的矩阵上下文：品牌开放等级 + 该商品已有等级价/券额。</summary>
+public sealed record PriceMatrixContext(
+    bool CouponEnabled,
+    IReadOnlyList<MemberLevelView> OpenLevels,
+    IReadOnlyDictionary<string, LevelPriceView> ExistingPrices);
 
 public sealed record UpsertLevelPriceRequest(string LevelCode, decimal MemberPrice, decimal MemberCoupon);

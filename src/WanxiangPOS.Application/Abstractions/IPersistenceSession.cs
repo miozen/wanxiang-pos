@@ -77,6 +77,12 @@ public interface IPersistenceSession : IAsyncDisposable
     Task<SkuLevelPrice?> FindLevelPriceAsync(long skuId, string levelCode, CancellationToken ct = default);
     Task AddLevelPriceAsync(SkuLevelPrice price, CancellationToken ct = default);
     Task RemoveLevelPriceAsync(SkuLevelPrice price, CancellationToken ct = default);
+
+    Task<List<MemberLevel>> ListMemberLevelsAsync(CancellationToken ct = default);
+    Task<MemberLevel?> FindMemberLevelByCodeAsync(string levelCode, CancellationToken ct = default);
+    Task<MemberLevel?> FindMemberLevelByIdAsync(long id, CancellationToken ct = default);
+    Task AddMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
+    Task RemoveMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
 }
 
 /// <summary>

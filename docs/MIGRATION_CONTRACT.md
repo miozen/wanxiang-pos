@@ -151,19 +151,23 @@
 
 | 旧版表 / 字段 | 新版表 / 字段 | 转换规则与业务等价性 |
 | --- | --- | --- |
-| `gms_brand.id` / `name` / `logo` / `description` | `product_brand.id` / `name` / `logo` / `description` | 保留历史主键；品牌名去首尾空格且唯一（`Trim`）；名称超过 16 字符按 validation 拒绝。与 `brand_config`（品牌定价策略）分表，语义不混用。 |
+| `gms_brand.id` / `name` / `logo` / `description` | `product_brand.id` / `name` / `logo` / `description` | 保留历史主键；品牌名去首尾空格且唯一（`Trim`）；名称超过 16 字符按 validation 拒绝。 |
+| `sys_brand_config.brand` / `coupon_enabled` / `level_codes` | `product_brand.id` / `coupon_enabled` / `level_codes` | 旧版 `sys_brand_config.brand` 实际保存 `gms_brand.id`（按品牌 ID 绑定，非品牌名/编码）；`coupon_enabled`（价+券双轨开关）与 `level_codes`（该品牌开放的会员等级码，逗号分隔、大写去重）随品牌一起迁移到 `product_brand`，供商品编辑弹窗动态生成矩阵；未配置的品牌按 `coupon_enabled=0`、`level_codes=''` 处理。P2.1 门店 `brand_config` 保留其门店配置用途，但不再作为等级价券额生效依据。 |
 | `gms_goods_category.id` / `pid` / `name` / `icon` | `product_category.id` / `parent_id` / `name` / `icon` | 保留历史主键；`pid=0` 映射为一级分类；删除前校验无子分类与无商品引用，防止孤儿树。 |
 | `gms_goods.id` / `brand_id` / `category_id` / `barcode` / `name` / `unit` / `size` / `description` | `product.id` / `brand_id` / `category_id` / `barcode` / `name` / `unit` / `size` / `description` | 保留历史主键；条码唯一；品牌/分类引用存在性校验；停用语义 `status` 取值 `SALE`/`DISABLED`。 |
 | `gms_goods.purchase_price` / `sale_price` / `vip_price` / `coupon` / `avg_cost_price` / `last_purchase_price` | `product.purchase_price` / `sale_price` / `vip_price` / `coupon` / `avg_cost_price` / `last_purchase_price` | 金额 `decimal(10,2)` → `INTEGER`（×100，`MidpointRounding.AwayFromZero`）；`vip_price`/`coupon` 旧版历史字段保留供 P6 对账，实际等级价以 `sku_level_price` 为准。 |
 | `gms_goods.stock` | `product.stock` | 数量 `decimal(10,3)` → `INTEGER`（×1000）；P2.2 建档初始库存为 0，库存变动业务留后续库存切片。 |
 | `gms_goods.pinyin` / `mnemonic_code` / `is_discount_participable` / `is_combo` | `product.pinyin` / `mnemonic_code` / `is_discount_participable` / `is_combo` | 拼音/助记码保留用于搜索；满减参与标记与套餐标记逐项对应。 |
 | `gms_goods_combo.id` / `combo_goods_id` / `sub_goods_id` / `sub_goods_qty` | `product_combo.id` / `combo_goods_id` / `sub_goods_id` / `sub_goods_qty` | 保留历史主键；禁止套餐含自身、数量必须为正、同一子品不重复；删除商品前校验无套餐引用。 |
-| `pos_sku_level_price.id` / `sku_id` / `level_id` / `member_price` / `member_coupon` | `sku_level_price.id` / `sku_id` / `level_code` / `member_price` / `member_coupon` | 保留历史主键；等级码统一大写；`(sku_id, level_code)` 唯一；金额 ×100 定点存储；券额是否生效遵 D-04 由所属品牌 `brand_config.coupon_enabled` 决定，未配置品牌按关闭处理。 |
+| `pos_sku_level_price.id` / `sku_id` / `level_id` / `member_price` / `member_coupon` | `sku_level_price.id` / `sku_id` / `level_code` / `member_price` / `member_coupon` | 保留历史主键；`level_id` 经等级字典解析为 `level_code` 并统一大写；`(sku_id, level_code)` 唯一；金额 ×100 定点存储；仅写入所属品牌 `level_codes` 开放的等级，非双轨品牌券额归零、券额钳制不超过商品售价；券额是否生效遵 D-04 由所属商品品牌 `product_brand.coupon_enabled` 决定，未配置品牌按关闭处理。 |
+| `sys_dict_detail`（`type=memberType`）的 `code` / `name` / `sort` / `enabled` | `member_level.level_code` / `display_name` / `sort_order` / `enabled` | 会员等级字典独立建档；等级码统一大写且唯一，沿用旧版语义（如 `LY_HG` / `WY_TS` / `AM_VIP`）；已被品牌 `level_codes` 开放或已有 `sku_level_price` 引用时禁止删除，防止矩阵残缺。 |
 | 商品图片 `gms_goods.pic` / 品牌 `gms_brand.logo` / 旧备份 `assets/` | `product.pic` / `product_brand.logo` + 新版 `assets/` | 数据库仅存相对路径；媒体文件保存到独立数据目录 `WanxiangStorageOptions.AssetsDirectory`，随备份纳入 SHA-256 清单，不进源码仓库。 |
 
 ### 8.2 业务等价性边界
 
 1. 增量迁移 `20261201000917_P22GoodsCatalog` 创建 5 张商品表，不重建 P1/P2.1 表、不覆盖门店档案与账号数据；已验证从 `20261130110000_P21IdentityAndStoreConfig` 升级保留身份数据并应用新迁移。
-2. 单店去租户：所有商品表不设 `tenant_id`；P6 导入含 `tenant_id` 旧表时仍须校验租户集合唯一，多租户混杂立即中止。
-3. D-04 口径在本切片落地为"等级价券额有效性查询"（`LevelPriceView.CouponEffective`），真正的计价并入 P3 统一计价引擎，本切片不实现收银计价。
-4. 商品媒体资源（图片/视频）物理存放于独立数据目录 `assets/`，与源码仓库隔离，防止误删除与误提交。
+2. P2.2 返工（D-021）追加增量迁移 `20261201004809_P22BrandPriceMatrix`：仅向 `product_brand` 追加 `coupon_enabled` / `level_codes` 两列并创建 `member_level` 表（唯一索引 `uk_member_level_code`），不重建已有商品表、不覆盖门店档案与账号数据；验证从 `20261130110000_P21IdentityAndStoreConfig` 升级后当前迁移版本为 `20261201004809_P22BrandPriceMatrix`。
+3. 单店去租户：所有商品表不设 `tenant_id`；P6 导入含 `tenant_id` 旧表时仍须校验租户集合唯一，多租户混杂立即中止。
+4. D-04 口径在本切片落地为"等级价券额有效性查询"（`LevelPriceView.CouponEffective`），券双轨开关归属商品品牌 `product_brand.coupon_enabled`（旧版 `sys_brand_config` 按品牌 ID 绑定）；真正的计价并入 P3 统一计价引擎，本切片不实现收银计价。
+5. 矩阵操作口径与旧版对齐：商品编辑弹窗按品牌开放等级动态生成矩阵，绿叶模式 `售价 = 会员价 + 券额` 双向联动钳制，非双轨券额归零；后端按差量写入 `sku_level_price` 并拒绝非开放等级，防止绕过界面写入脏数据。
+6. 商品媒体资源（图片/视频）物理存放于独立数据目录 `assets/`，与源码仓库隔离，防止误删除与误提交。

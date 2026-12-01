@@ -263,6 +263,24 @@ internal sealed class EfPersistenceSession : IPersistenceSession
         return Task.CompletedTask;
     }
 
+    public Task<List<MemberLevel>> ListMemberLevelsAsync(CancellationToken ct = default)
+        => _dbContext.MemberLevels.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.LevelCode).ToListAsync(ct);
+
+    public Task<MemberLevel?> FindMemberLevelByCodeAsync(string levelCode, CancellationToken ct = default)
+        => _dbContext.MemberLevels.FirstOrDefaultAsync(x => x.LevelCode == levelCode.Trim().ToUpperInvariant(), ct);
+
+    public Task<MemberLevel?> FindMemberLevelByIdAsync(long id, CancellationToken ct = default)
+        => _dbContext.MemberLevels.FirstOrDefaultAsync(x => x.Id == id, ct);
+
+    public async Task AddMemberLevelAsync(MemberLevel level, CancellationToken ct = default)
+        => await _dbContext.MemberLevels.AddAsync(level, ct);
+
+    public Task RemoveMemberLevelAsync(MemberLevel level, CancellationToken ct = default)
+    {
+        _dbContext.MemberLevels.Remove(level);
+        return Task.CompletedTask;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_transaction is not null)

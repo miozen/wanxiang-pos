@@ -82,6 +82,46 @@ public sealed class P22GoodsDomainRulesTests
     }
 
     [Fact]
+    public void MemberLevel_CreateAndUpdate_NormalizeAndValidate()
+    {
+        var level = MemberLevel.Create(" ly_hg ", "  绿叶黄金 ", 3, true, DateTime.UtcNow);
+        Assert.Equal("LY_HG", level.LevelCode);
+        Assert.Equal("绿叶黄金", level.DisplayName);
+        Assert.Equal(3, level.SortOrder);
+        Assert.True(level.Enabled);
+
+        level.SetEnabled(false, DateTime.UtcNow);
+        Assert.False(level.Enabled);
+
+        Assert.Equal(
+            BizErrorCode.ValidationFailed,
+            Assert.Throws<BusinessException>(() => MemberLevel.Create("  ", "名称", 0, true, DateTime.UtcNow)).ErrorCode);
+        Assert.Equal(
+            BizErrorCode.ValidationFailed,
+            Assert.Throws<BusinessException>(() => MemberLevel.Create("VIP", "  ", 0, true, DateTime.UtcNow)).ErrorCode);
+    }
+
+    [Fact]
+    public void ProductBrand_PricingPolicy_NormalizesOpenLevels()
+    {
+        var brand = ProductBrand.Create("绿叶", null, null, DateTime.UtcNow);
+        Assert.False(brand.CouponEnabled);
+        Assert.Empty(brand.GetOpenLevels());
+
+        brand.SetPricingPolicy(true, " ly_hg, LY_VIP,ly_hg , ", DateTime.UtcNow);
+        Assert.True(brand.CouponEnabled);
+        Assert.Equal(new[] { "LY_HG", "LY_VIP" }, brand.GetOpenLevels());
+
+        brand.SetPricingPolicy(false, null, DateTime.UtcNow);
+        Assert.False(brand.CouponEnabled);
+        Assert.Empty(brand.GetOpenLevels());
+
+        Assert.Equal(
+            BizErrorCode.ValidationFailed,
+            Assert.Throws<BusinessException>(() => brand.SetPricingPolicy(true, new string('x', 33), DateTime.UtcNow)).ErrorCode);
+    }
+
+    [Fact]
     public void GoodsPermissionCodes_AreKnown()
     {
         Assert.True(WanxiangPOS.Domain.System.PermissionCatalog.IsKnown(WanxiangPOS.Domain.System.PermissionCatalog.GoodsView));

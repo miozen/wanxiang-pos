@@ -261,7 +261,7 @@ public sealed class P21IdentityAndConfigTests : IDisposable
         await using var sp = BuildProvider(storage);
         var summary = await sp.GetRequiredService<StartupRuntimeService>().InitializeRuntimeAsync();
 
-        Assert.Equal("20261201000917_P22GoodsCatalog", summary.DatabaseInit.CurrentMigration);
+        Assert.Equal("20261201004809_P22BrandPriceMatrix", summary.DatabaseInit.CurrentMigration);
         Assert.True(summary.DatabaseInit.WasExistingDatabaseMigrated);
         Assert.Equal("旧库门店", summary.StoreProfile.StoreName);
         Assert.Equal(123.45m, summary.StoreProfile.CashFloatAmount);

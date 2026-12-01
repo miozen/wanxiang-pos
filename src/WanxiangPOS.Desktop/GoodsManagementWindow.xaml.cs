@@ -32,6 +32,7 @@ public partial class GoodsManagementWindow : Window
             BrandsGrid.ItemsSource = catalog.Brands;
             CategoriesGrid.ItemsSource = catalog.Categories;
             ProductsGrid.ItemsSource = catalog.Products;
+            LevelsGrid.ItemsSource = await _goodsService.ListMemberLevelsAsync();
         }
         catch (BusinessException ex)
         {
@@ -51,7 +52,10 @@ public partial class GoodsManagementWindow : Window
         ToggleProductButton.IsEnabled = edit;
         DeleteProductButton.IsEnabled = edit;
         ComboButton.IsEnabled = edit;
-        LevelPriceButton.IsEnabled = edit;
+        AddLevelButton.IsEnabled = edit;
+        EditLevelButton.IsEnabled = edit;
+        ToggleLevelButton.IsEnabled = edit;
+        DeleteLevelButton.IsEnabled = edit;
         AddBrandButton.IsEnabled = edit;
         EditBrandButton.IsEnabled = edit;
         DeleteBrandButton.IsEnabled = edit;
@@ -110,7 +114,8 @@ public partial class GoodsManagementWindow : Window
     private async void OnAddProductClick(object sender, RoutedEventArgs e)
     {
         var catalog = await _goodsService.GetCatalogAsync();
-        var editor = new ProductEditorWindow(catalog.Brands, catalog.Categories, null) { Owner = this };
+        var editor = new ProductEditorWindow(catalog.Brands, catalog.Categories, null,
+            (brandId, productId) => _goodsService.GetPriceMatrixContextAsync(brandId, productId)) { Owner = this };
         if (editor.ShowDialog() != true)
         {
             return;
@@ -128,7 +133,8 @@ public partial class GoodsManagementWindow : Window
         }
 
         var catalog = await _goodsService.GetCatalogAsync();
-        var editor = new ProductEditorWindow(catalog.Brands, catalog.Categories, product) { Owner = this };
+        var editor = new ProductEditorWindow(catalog.Brands, catalog.Categories, product,
+            (brandId, productId) => _goodsService.GetPriceMatrixContextAsync(brandId, productId)) { Owner = this };
         if (editor.ShowDialog() != true)
         {
             return;
@@ -180,30 +186,82 @@ public partial class GoodsManagementWindow : Window
         StatusText.Text = "套餐子品已维护。";
     }
 
-    private async void OnLevelPriceClick(object sender, RoutedEventArgs e)
+    // ---------- 会员等级字典 ----------
+
+    private async void OnAddLevelClick(object sender, RoutedEventArgs e)
     {
-        if (ProductsGrid.SelectedItem is not ProductView product)
+        var editor = new MemberLevelEditorWindow(null) { Owner = this };
+        if (editor.ShowDialog() != true)
         {
-            StatusText.Text = "请先选择商品。";
             return;
         }
 
-        var editor = new LevelPriceEditorWindow(_goodsService, product) { Owner = this };
-        editor.ShowDialog();
-        StatusText.Text = "等级价已维护。";
+        await RunAsync(() => _goodsService.UpsertMemberLevelAsync(editor.Request), "会员等级已保存。");
+    }
+
+    private async void OnEditLevelClick(object sender, RoutedEventArgs e)
+    {
+        if (LevelsGrid.SelectedItem is not MemberLevelView level)
+        {
+            StatusText.Text = "请先选择会员等级。";
+            return;
+        }
+
+        var editor = new MemberLevelEditorWindow(level) { Owner = this };
+        if (editor.ShowDialog() != true)
+        {
+            return;
+        }
+
+        await RunAsync(() => _goodsService.UpsertMemberLevelAsync(editor.Request), "会员等级已更新。");
+    }
+
+    private async void OnToggleLevelClick(object sender, RoutedEventArgs e)
+    {
+        if (LevelsGrid.SelectedItem is not MemberLevelView level)
+        {
+            StatusText.Text = "请先选择会员等级。";
+            return;
+        }
+
+        await RunAsync(() => _goodsService.SetMemberLevelEnabledAsync(level.Id, !level.Enabled),
+            level.Enabled ? "会员等级已停用。" : "会员等级已启用。");
+    }
+
+    private async void OnDeleteLevelClick(object sender, RoutedEventArgs e)
+    {
+        if (LevelsGrid.SelectedItem is not MemberLevelView level)
+        {
+            StatusText.Text = "请先选择会员等级。";
+            return;
+        }
+
+        if (System.Windows.MessageBox.Show(
+                $"确认删除会员等级「{level.LevelCode}」？已被品牌开放或已有商品配置时将拒绝删除。", "删除确认",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        await RunAsync(() => _goodsService.RemoveMemberLevelAsync(level.Id), "会员等级已删除。");
     }
 
     // ---------- 品牌 ----------
 
     private async void OnAddBrandClick(object sender, RoutedEventArgs e)
     {
-        var editor = new BrandEditorWindow(null) { Owner = this };
+        var levels = await _goodsService.ListMemberLevelsAsync();
+        var editor = new BrandEditorWindow(null, levels) { Owner = this };
         if (editor.ShowDialog() != true)
         {
             return;
         }
 
-        await RunAsync(() => _goodsService.AddBrandAsync(editor.CreateRequest), "品牌已新增。");
+        await RunAsync(async () =>
+        {
+            var brandId = await _goodsService.AddBrandAsync(editor.CreateRequest);
+            await _goodsService.SetBrandPricingAsync(brandId, editor.PricingRequest);
+        }, "品牌已新增。");
     }
 
     private async void OnEditBrandClick(object sender, RoutedEventArgs e)
@@ -214,13 +272,18 @@ public partial class GoodsManagementWindow : Window
             return;
         }
 
-        var editor = new BrandEditorWindow(brand) { Owner = this };
+        var levels = await _goodsService.ListMemberLevelsAsync();
+        var editor = new BrandEditorWindow(brand, levels) { Owner = this };
         if (editor.ShowDialog() != true)
         {
             return;
         }
 
-        await RunAsync(() => _goodsService.UpdateBrandAsync(brand.Id, editor.UpdateRequest), "品牌已更新。");
+        await RunAsync(async () =>
+        {
+            await _goodsService.UpdateBrandAsync(brand.Id, editor.UpdateRequest);
+            await _goodsService.SetBrandPricingAsync(brand.Id, editor.PricingRequest);
+        }, "品牌已更新。");
     }
 
     private async void OnDeleteBrandClick(object sender, RoutedEventArgs e)

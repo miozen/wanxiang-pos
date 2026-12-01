@@ -25,6 +25,7 @@ public sealed class WanxiangDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductCombo> ProductCombos => Set<ProductCombo>();
     public DbSet<SkuLevelPrice> SkuLevelPrices => Set<SkuLevelPrice>();
+    public DbSet<MemberLevel> MemberLevels => Set<MemberLevel>();
 
     public WanxiangDbContext(DbContextOptions<WanxiangDbContext> options)
         : base(options)
@@ -332,7 +333,22 @@ public sealed class WanxiangDbContext : DbContext
             entity.HasIndex(x => x.Name).IsUnique().HasDatabaseName("uk_product_brand_name");
             entity.Property(x => x.Logo).HasColumnName("logo").HasMaxLength(255);
             entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(500);
+            entity.Property(x => x.CouponEnabled).HasColumnName("coupon_enabled").HasColumnType("INTEGER").IsRequired();
+            entity.Property(x => x.LevelCodes).HasColumnName("level_codes").HasMaxLength(512).IsRequired();
             entity.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").IsRequired();
+            entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
+        });
+
+        modelBuilder.Entity<MemberLevel>(entity =>
+        {
+            entity.ToTable("member_level");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.LevelCode).HasColumnName("level_code").HasMaxLength(32).IsRequired();
+            entity.HasIndex(x => x.LevelCode).IsUnique().HasDatabaseName("uk_member_level_code");
+            entity.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.SortOrder).HasColumnName("sort_order").IsRequired();
+            entity.Property(x => x.Enabled).HasColumnName("enabled").HasColumnType("INTEGER").IsRequired();
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
         });
 
