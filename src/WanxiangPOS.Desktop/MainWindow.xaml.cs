@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private readonly PosDisplayState _displayState;
     private readonly BackupOperationService _backupOperationService;
     private readonly AuthenticationService _authenticationService;
+    private readonly WanxiangPOS.Application.Goods.GoodsManagementService _goodsService;
     private readonly UserManagementService _userService;
     private readonly RoleManagementService _roleService;
     private readonly StoreConfigService _storeConfigService;
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
         PosDisplayState displayState,
         BackupOperationService backupOperationService,
         AuthenticationService authenticationService,
+        WanxiangPOS.Application.Goods.GoodsManagementService goodsService,
         UserManagementService userService,
         RoleManagementService roleService,
         StoreConfigService storeConfigService,
@@ -36,6 +38,7 @@ public partial class MainWindow : Window
         _displayState = displayState;
         _backupOperationService = backupOperationService;
         _authenticationService = authenticationService;
+        _goodsService = goodsService;
         _userService = userService;
         _roleService = roleService;
         _storeConfigService = storeConfigService;
@@ -60,6 +63,9 @@ public partial class MainWindow : Window
                     : "角色：普通员工";
 
         var authenticated = user is not null;
+        GoodsButton.Visibility = authenticated && MenuPermissionPolicy.CanManageGoods(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         EmployeeButton.Visibility = authenticated && MenuPermissionPolicy.CanManageUsers(_currentUser)
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -81,6 +87,12 @@ public partial class MainWindow : Window
 
     private void OnToggleCustomerPreviewClick(object sender, RoutedEventArgs e)
         => _toggleCustomerPreview();
+
+    private void OnGoodsClick(object sender, RoutedEventArgs e)
+    {
+        GuardAuthenticated();
+        new GoodsManagementWindow(_goodsService, _currentUser) { Owner = this }.ShowDialog();
+    }
 
     private void OnEmployeeClick(object sender, RoutedEventArgs e)
     {

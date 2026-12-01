@@ -1,3 +1,4 @@
+using WanxiangPOS.Domain.Goods;
 using WanxiangPOS.Domain.System;
 
 namespace WanxiangPOS.Application.Abstractions;
@@ -47,6 +48,35 @@ public interface IPersistenceSession : IAsyncDisposable
     Task<BrandConfig?> FindBrandConfigByCodeAsync(string brandCode, CancellationToken ct = default);
     Task AddBrandConfigAsync(BrandConfig config, CancellationToken ct = default);
     Task RemoveBrandConfigAsync(BrandConfig config, CancellationToken ct = default);
+
+    // P2.2 商品资料域
+    Task<List<ProductBrand>> ListProductBrandsAsync(CancellationToken ct = default);
+    Task<ProductBrand?> FindProductBrandByIdAsync(long id, CancellationToken ct = default);
+    Task<ProductBrand?> FindProductBrandByNameAsync(string name, CancellationToken ct = default);
+    Task AddProductBrandAsync(ProductBrand brand, CancellationToken ct = default);
+    Task RemoveProductBrandAsync(ProductBrand brand, CancellationToken ct = default);
+
+    Task<List<ProductCategory>> ListProductCategoriesAsync(CancellationToken ct = default);
+    Task<ProductCategory?> FindProductCategoryByIdAsync(long id, CancellationToken ct = default);
+    Task AddProductCategoryAsync(ProductCategory category, CancellationToken ct = default);
+    Task RemoveProductCategoryAsync(ProductCategory category, CancellationToken ct = default);
+
+    Task<List<Product>> ListProductsAsync(CancellationToken ct = default);
+    Task<Product?> FindProductByIdAsync(long id, CancellationToken ct = default);
+    Task<Product?> FindProductByBarcodeAsync(string barcode, CancellationToken ct = default);
+    Task AddProductAsync(Product product, CancellationToken ct = default);
+    Task RemoveProductAsync(Product product, CancellationToken ct = default);
+
+    Task<List<ProductCombo>> ListProductCombosAsync(CancellationToken ct = default);
+    Task<List<ProductCombo>> ListCombosByGoodsIdAsync(long comboGoodsId, CancellationToken ct = default);
+    Task AddProductComboAsync(ProductCombo combo, CancellationToken ct = default);
+    Task RemoveProductComboAsync(ProductCombo combo, CancellationToken ct = default);
+
+    Task<List<SkuLevelPrice>> ListSkuLevelPricesAsync(CancellationToken ct = default);
+    Task<List<SkuLevelPrice>> ListLevelPricesBySkuAsync(long skuId, CancellationToken ct = default);
+    Task<SkuLevelPrice?> FindLevelPriceAsync(long skuId, string levelCode, CancellationToken ct = default);
+    Task AddLevelPriceAsync(SkuLevelPrice price, CancellationToken ct = default);
+    Task RemoveLevelPriceAsync(SkuLevelPrice price, CancellationToken ct = default);
 }
 
 /// <summary>

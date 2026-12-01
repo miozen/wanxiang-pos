@@ -17,6 +17,291 @@ namespace WanxiangPOS.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.Product", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AvgCostPrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("avg_cost_price");
+
+                    b.Property<string>("Barcode")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("barcode");
+
+                    b.Property<long?>("BrandId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("brand_id");
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("category_id");
+
+                    b.Property<long>("Coupon")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("coupon");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsCombo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_combo");
+
+                    b.Property<bool>("IsDiscountParticipable")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("is_discount_participable");
+
+                    b.Property<long>("LastPurchasePrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("last_purchase_price");
+
+                    b.Property<string>("MnemonicCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("mnemonic_code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Pic")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("pic");
+
+                    b.Property<string>("Pinyin")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("pinyin");
+
+                    b.Property<long>("PurchasePrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("purchase_price");
+
+                    b.Property<long>("SalePrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sale_price");
+
+                    b.Property<long>("Sales")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sales");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("size");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Stock")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("stock");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("VipPrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("vip_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Barcode")
+                        .IsUnique()
+                        .HasDatabaseName("uk_product_barcode");
+
+                    b.HasIndex("BrandId")
+                        .HasDatabaseName("ix_product_brand");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_product_category");
+
+                    b.ToTable("product", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_purchase_nonneg", "purchase_price >= 0");
+
+                            t.HasCheckConstraint("ck_product_sale_nonneg", "sale_price >= 0");
+
+                            t.HasCheckConstraint("ck_product_stock_nonneg", "stock >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.ProductBrand", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Logo")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("logo");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("uk_product_brand_name");
+
+                    b.ToTable("product_brand", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.ProductCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("icon");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<long>("ParentId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("parent_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_product_category_parent");
+
+                    b.ToTable("product_category", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.ProductCombo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("ComboGoodsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("combo_goods_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<long>("SubGoodsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sub_goods_id");
+
+                    b.Property<int>("SubGoodsQty")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sub_goods_qty");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComboGoodsId")
+                        .HasDatabaseName("ix_product_combo_goods");
+
+                    b.HasIndex("SubGoodsId");
+
+                    b.ToTable("product_combo", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.SkuLevelPrice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("LevelCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("level_code");
+
+                    b.Property<long>("MemberCoupon")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_coupon");
+
+                    b.Property<long>("MemberPrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_price");
+
+                    b.Property<long>("SkuId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("sku_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SkuId", "LevelCode")
+                        .IsUnique()
+                        .HasDatabaseName("uk_sku_level_price");
+
+                    b.ToTable("sku_level_price", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sku_level_price_nonneg", "member_price >= 0 AND member_coupon >= 0");
+                        });
+                });
+
             modelBuilder.Entity("WanxiangPOS.Domain.System.AppUser", b =>
                 {
                     b.Property<long>("Id")
@@ -343,6 +628,43 @@ namespace WanxiangPOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("user_role", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.Product", b =>
+                {
+                    b.HasOne("WanxiangPOS.Domain.Goods.ProductBrand", null)
+                        .WithMany()
+                        .HasForeignKey("BrandId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WanxiangPOS.Domain.Goods.ProductCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.ProductCombo", b =>
+                {
+                    b.HasOne("WanxiangPOS.Domain.Goods.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ComboGoodsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WanxiangPOS.Domain.Goods.Product", null)
+                        .WithMany()
+                        .HasForeignKey("SubGoodsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Goods.SkuLevelPrice", b =>
+                {
+                    b.HasOne("WanxiangPOS.Domain.Goods.Product", null)
+                        .WithMany()
+                        .HasForeignKey("SkuId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WanxiangPOS.Domain.System.RolePermission", b =>

@@ -14,6 +14,8 @@ public static class PermissionCatalog
     public const string StoreView = "system.store.view";
     public const string StoreEdit = "system.store.edit";
     public const string BackupCreate = "system.backup.create";
+    public const string GoodsView = "goods.view";
+    public const string GoodsEdit = "goods.edit";
 
     /// <summary>为 P3 收银台预留，本切片不建设对应界面或业务。</summary>
     public const string PosCashier = "pos.cashier";
@@ -28,6 +30,8 @@ public static class PermissionCatalog
         StoreView,
         StoreEdit,
         BackupCreate,
+        GoodsView,
+        GoodsEdit,
         PosCashier
     ];
 
@@ -43,6 +47,8 @@ public static class PermissionCatalog
         StoreView => "查看门店配置",
         StoreEdit => "维护门店配置",
         BackupCreate => "创建数据热备",
+        GoodsView => "查看商品资料",
+        GoodsEdit => "维护商品资料",
         PosCashier => "进入收银台",
         _ => code
     };

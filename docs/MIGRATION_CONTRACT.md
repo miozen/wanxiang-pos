@@ -142,3 +142,28 @@
 2. 旧版多租户、租户切换及多套管理员角色口径在 P2.1 不继承；保留员工、角色、权限与单店标识。
 3. 旧版密码哈希不在本阶段实现 BCrypt 验证，避免在未引入第三方实现时误判密码正确；兼容入口以“识别 + 强制重置”落地，P6 正式导入时按本表输出待重置账号清单。
 4. `store_profile` 增量迁移通过 `20261130110000_P21IdentityAndStoreConfig` 追加列，不重建 P1 表、不覆盖门店档案；已验证从 `20261130101500_InitialCreate` 升级保留原门店名称、备用金与库存阈值。
+
+---
+
+## 8. P2.2 商品资料域映射（业务等价性记录）
+
+### 8.1 旧版到新版字段映射
+
+| 旧版表 / 字段 | 新版表 / 字段 | 转换规则与业务等价性 |
+| --- | --- | --- |
+| `gms_brand.id` / `name` / `logo` / `description` | `product_brand.id` / `name` / `logo` / `description` | 保留历史主键；品牌名去首尾空格且唯一（`Trim`）；名称超过 16 字符按 validation 拒绝。与 `brand_config`（品牌定价策略）分表，语义不混用。 |
+| `gms_goods_category.id` / `pid` / `name` / `icon` | `product_category.id` / `parent_id` / `name` / `icon` | 保留历史主键；`pid=0` 映射为一级分类；删除前校验无子分类与无商品引用，防止孤儿树。 |
+| `gms_goods.id` / `brand_id` / `category_id` / `barcode` / `name` / `unit` / `size` / `description` | `product.id` / `brand_id` / `category_id` / `barcode` / `name` / `unit` / `size` / `description` | 保留历史主键；条码唯一；品牌/分类引用存在性校验；停用语义 `status` 取值 `SALE`/`DISABLED`。 |
+| `gms_goods.purchase_price` / `sale_price` / `vip_price` / `coupon` / `avg_cost_price` / `last_purchase_price` | `product.purchase_price` / `sale_price` / `vip_price` / `coupon` / `avg_cost_price` / `last_purchase_price` | 金额 `decimal(10,2)` → `INTEGER`（×100，`MidpointRounding.AwayFromZero`）；`vip_price`/`coupon` 旧版历史字段保留供 P6 对账，实际等级价以 `sku_level_price` 为准。 |
+| `gms_goods.stock` | `product.stock` | 数量 `decimal(10,3)` → `INTEGER`（×1000）；P2.2 建档初始库存为 0，库存变动业务留后续库存切片。 |
+| `gms_goods.pinyin` / `mnemonic_code` / `is_discount_participable` / `is_combo` | `product.pinyin` / `mnemonic_code` / `is_discount_participable` / `is_combo` | 拼音/助记码保留用于搜索；满减参与标记与套餐标记逐项对应。 |
+| `gms_goods_combo.id` / `combo_goods_id` / `sub_goods_id` / `sub_goods_qty` | `product_combo.id` / `combo_goods_id` / `sub_goods_id` / `sub_goods_qty` | 保留历史主键；禁止套餐含自身、数量必须为正、同一子品不重复；删除商品前校验无套餐引用。 |
+| `pos_sku_level_price.id` / `sku_id` / `level_id` / `member_price` / `member_coupon` | `sku_level_price.id` / `sku_id` / `level_code` / `member_price` / `member_coupon` | 保留历史主键；等级码统一大写；`(sku_id, level_code)` 唯一；金额 ×100 定点存储；券额是否生效遵 D-04 由所属品牌 `brand_config.coupon_enabled` 决定，未配置品牌按关闭处理。 |
+| 商品图片 `gms_goods.pic` / 品牌 `gms_brand.logo` / 旧备份 `assets/` | `product.pic` / `product_brand.logo` + 新版 `assets/` | 数据库仅存相对路径；媒体文件保存到独立数据目录 `WanxiangStorageOptions.AssetsDirectory`，随备份纳入 SHA-256 清单，不进源码仓库。 |
+
+### 8.2 业务等价性边界
+
+1. 增量迁移 `20261201000917_P22GoodsCatalog` 创建 5 张商品表，不重建 P1/P2.1 表、不覆盖门店档案与账号数据；已验证从 `20261130110000_P21IdentityAndStoreConfig` 升级保留身份数据并应用新迁移。
+2. 单店去租户：所有商品表不设 `tenant_id`；P6 导入含 `tenant_id` 旧表时仍须校验租户集合唯一，多租户混杂立即中止。
+3. D-04 口径在本切片落地为"等级价券额有效性查询"（`LevelPriceView.CouponEffective`），真正的计价并入 P3 统一计价引擎，本切片不实现收银计价。
+4. 商品媒体资源（图片/视频）物理存放于独立数据目录 `assets/`，与源码仓库隔离，防止误删除与误提交。

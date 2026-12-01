@@ -23,4 +23,8 @@ public static class MenuPermissionPolicy
 
     public static bool CanBackup(CurrentUserSession session) =>
         session.HasPermission(PermissionCatalog.BackupCreate);
+
+    public static bool CanManageGoods(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.GoodsView) ||
+        session.HasPermission(PermissionCatalog.GoodsEdit);
 }
