@@ -18,6 +18,7 @@ namespace WanxiangPOS.Desktop.Tests;
 
 public sealed class P23InventoryUiTests
 {
+    // D-025：以下为当前界面文案稳定性快照，不再要求与旧版 Vue 逐字一致。
     [Fact]
     public void LegacyConfirmTexts_ArePreservedVerbatim()
     {
@@ -31,6 +32,7 @@ public sealed class P23InventoryUiTests
         Assert.Equal("确认报损", InventoryUiText.OutboundConfirmOk);
     }
 
+    // D-025：导出 Sheet 名/列名按旧版保留；界面标题仅作当前文案稳定性校验。
     [Fact]
     public void LegacyFootnoteAndExportNames_ArePreserved()
     {

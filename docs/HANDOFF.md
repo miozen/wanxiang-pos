@@ -183,11 +183,11 @@
 - **领域层**：新增 `InventoryDoc`、`InventoryDocItem`、`StockLog`、`TurnoverWarningSnapshot`；`Product` 增加 `ApplyInbound`（WMA）、`ApplyStockDelta`、`SetStockManually`；保留旧版单号前缀、int 截断、有符号流水与成本/资产快照语义。
 - **应用层**：`InventoryManagementService` 落地入库、盘点、报损、手工改库存（写 `MANUAL` 流水）、流水查询（按旧版无权限校验）、进销存财报（旧版 SUM/ABS/intValue 口径）、周转预警（3/14/60 天阈值）及 30 天快照趋势；`SearchGoodsAsync` 过滤组合商品，等价旧版 `isCombo=0`。
 - **基础设施**：增量迁移 `20261201014327_P23InventoryStock` 创建 `inventory_doc` / `inventory_doc_item` / `stock_log`；增量迁移 `20261201014839_P23TurnoverSnapshot` 创建 `turnover_warning_snapshot` 并以日期唯一索引保证当天快照幂等。金额仍按 `scale=2`、库存按 `scale=3` 定点整数落库。
-- **桌面界面**：主窗口新增独立"进销存管理"按钮，按 `goods.view`/`goods.edit` 权限联动；`InventoryManagementWindow` 含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 页；新增 `SmartGoodsSelector`、旧版文案常量、自定义确认弹窗、库存单号聚合审计弹窗、原生 xlsx 导出（Sheet 名/列名对齐旧版）、5 分钟趋势刷新。
-- **1:1 对齐**：入库三段布局、0 价确认、同商品叠加；盘点默认实际数量、差异正负配色、不可逆确认；报损原因必填/数量上限/零库存提示；流水筛选顺序与脚注；财报多级表头与"全盘总计"红底；周转趋势/黑榜/双 Tab；全部文案按 `InventoryUiText` 固化并测试。
+- **桌面界面**：主窗口新增独立"进销存管理"按钮，按 `goods.view`/`goods.edit` 权限联动；`InventoryManagementWindow` 含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 页；新增 `SmartGoodsSelector`、自定义确认弹窗、库存单号聚合审计弹窗、原生 xlsx 导出（Sheet 名/列名对齐旧版）、5 分钟趋势刷新。界面按当前 WPF 统一风格组织，不要求旧版颜色/样式/文字逐字一致（D-025）。
+- **后端 1:1 对齐**：入库 WMA 与 0 价允许、同商品叠加；盘点默认实际数量与 int 截断、不可逆覆盖；报损原因必填/数量上限/CAS 防负；流水筛选顺序与脚注；财报公式与"全盘总计"；周转 3/14/60 阈值、趋势/黑榜/双 Tab。UI 仅保证操作路径与信息完整，不逐字对照旧版文案与配色。
 - **唯一获许可变更**：手工改库存写 `MANUAL` 流水（D-024），其余按旧版复刻，未精简任何功能。
 - **本地验证**：Debug/Release 构建均 0 警告 0 错误；全量自动化测试 **90/90 通过**（Domain 41、Integration 31、Desktop 18）。
 - **自包含验证**：`win-x64 --self-contained true` 发布到 `p23-publish` 成功；首启退出码 0，`CurrentMigration=20261201014839_P23TurnoverSnapshot`、`AdminUserCreated=true`、`journal_mode=wal`、`synchronous=2`；第二实例退出码 2 且 `BlockedBySingleInstance=true`。
 - **UI 结构验证**：新增 STA 用例实际加载 `InventoryManagementWindow` XAML 并确认 7 个页面全部存在，无 `StaticResource` / 绑定加载错误。
 - **Git 与 CI**：提交 `afbee96` 已通过 SSH 443 推送到 `dev`（42 文件、+6011 行）；GitHub Actions 运行 `46558456940` 结论 `success`，`build-and-test` 的 Release 构建与自动化测试步骤全绿。
-- **当前状态**：编码与自动化验证完成，等待用户按 `P23_INVENTORY_MAPPING.md` 第 7 节进行人工验收；不自动进入 P3/会员档案切片。
+- **当前状态**：用户确认人工验收部分可以了（D-025）；P2.3 记为**已完成（人工验收通过）**。不自动进入 P3/会员档案切片。
