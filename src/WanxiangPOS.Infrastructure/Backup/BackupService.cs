@@ -537,11 +537,30 @@ public sealed class BackupService : IBackupService
 
     private static async Task BackupSqliteDatabaseOnlineAsync(string sourcePath, string destPath, CancellationToken ct)
     {
-        await using var sourceConn = new SqliteConnection($"Data Source={sourcePath};Pooling=False;");
-        await using var destConn = new SqliteConnection($"Data Source={destPath};Pooling=False;");
-        await sourceConn.OpenAsync(ct);
-        await destConn.OpenAsync(ct);
-        sourceConn.BackupDatabase(destConn);
+        // 在线备份遇到瞬时写锁（SQLITE_BUSY=5）时有限重试：并行测试或后台任务可能正在收尾写事务。
+        const int maxAttempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var sourceConn = new SqliteConnection($"Data Source={sourcePath};Pooling=False;Default Timeout=30");
+            await using var destConn = new SqliteConnection($"Data Source={destPath};Pooling=False;");
+            await sourceConn.OpenAsync(ct);
+            await destConn.OpenAsync(ct);
+            await using (var pragma = sourceConn.CreateCommand())
+            {
+                pragma.CommandText = "PRAGMA busy_timeout = 5000;";
+                await pragma.ExecuteNonQueryAsync(ct);
+            }
+
+            try
+            {
+                sourceConn.BackupDatabase(destConn);
+                return;
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 5 && attempt < maxAttempts)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(150 * attempt), ct);
+            }
+        }
     }
 
     private static async Task<string> CheckSqliteIntegrityAsync(string dbPath, CancellationToken ct)
