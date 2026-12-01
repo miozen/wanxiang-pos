@@ -111,6 +111,7 @@
 - **本地验证**：`dotnet build -c Release` 0 警告 0 错误；`dotnet test --filter "Category!=RealBackup"` **57/57 通过**（Domain 25、Integration 20、Desktop 12）。
 - **自包含验证**：`win-x64 --self-contained true` 发布到 `p22-publish` 成功；冒烟首启退出码 0，`CurrentMigration=20261201000917_P22GoodsCatalog`、`AdminUserCreated=true`、`journal_mode=wal`、`synchronous=2`；单实例互斥实测第二实例退出码 2 且 `BlockedBySingleInstance=true`。
 - **UI 全链路验证**：独立数据目录自动化验证"登录 → 1 位简单密码首登改密 → 主窗口含商品资料按钮 → 商品资料窗口打开 → 品牌页新增品牌 → 商品页新增商品 → 关闭商品窗口后主窗口仍在"全部通过。
+- **Git 与 CI**：提交 `400811a` 已通过 SSH 443 推送到 `dev`（42 文件、+3901 行）；GitHub Actions 运行 `46544739337` 结论 success，`build-and-test` 作业全部步骤通过。
 
 ## P2.2 人工验收清单
 
