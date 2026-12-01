@@ -146,6 +146,7 @@
 - **自包含验证**：`win-x64 --self-contained true` 发布到 `p22-publish` 成功；发布程序冒烟首启退出码 0，`CurrentMigration=20261201004809_P22BrandPriceMatrix`、`AdminUserCreated=true`、`journal_mode=wal`、`synchronous=2`。
 - **UI 全链路验证**：独立数据目录自动化跑通"登录 → 1 位密码首登改密 → 会员等级页新增 LY_HG → 品牌页新增绿叶并启用价+券、开放 LY_HG → 商品页选品牌动态生成矩阵 → 售价 10/会员价 7 联动出券额 3 → 保存 → 重新编辑矩阵回填 7.00 → 关闭窗口后主窗口仍在 → 应用退出码 0"。末尾一度出现自动化工具 `WindowPattern.Close` / `Alt+F4` 不生效，改用底层 `WM_CLOSE` 后正常退出且退出码 0；最小登录-退出探针亦为 0，确认是验证脚本焦点问题，不是应用退出逻辑回归。
 - **媒体资源隔离**保持不变：商品图片/视频仍存独立数据目录 `assets/`，DB 仅存相对路径。
+- **Git 与 CI**：提交 `52cc079`（27 文件、+2079 行）已通过 SSH 443 推送到 `dev`；GitHub Actions 运行 `46550383131` 结论 `success`，`build-and-test` 作业全部步骤通过（Release 构建、排除 RealBackup 的自动化测试均成功）。
 
 ## P2.2 返工后人工验收清单（取代原清单第 6、8 项）
 
