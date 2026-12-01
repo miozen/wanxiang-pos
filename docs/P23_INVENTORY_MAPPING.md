@@ -2,7 +2,7 @@
 
 > 依据 `docs/DECISIONS.md` D-022（后端业务功能 1:1 复刻、逐功能对比清单、禁止未授权精简）、D-023（UI 每个切片同步做）与 D-025（UI 按当前 WPF 统一风格，不要求颜色/样式/文字逐字复刻）。
 > 旧版来源全程只读：`D:\20_Projects\wanxiang-pos\money-pos`（Java/Vue）与 v1.0.14 真实备份 `MoneyPOS_备份_1796038956129.zip`。
-> **状态：全部项目已于 2026-12-01 由用户裁决确认（D-024），编码已完成；表中"新版实现"已落地，须按第 7 节逐项人工验收。**
+> **状态：全部项目已于 2026-12-01 由用户裁决确认（D-024），编码已完成并人工验收通过；界面已按 D-025 统一为当前 WPF 风格，后端业务功能与数据口径未变。**
 
 ---
 
@@ -51,6 +51,8 @@
 ---
 
 ## 4. 界面操作与布局对比（D-023：每个切片同步做；D-025：仅作操作路径参考，UI 按当前统一风格）
+
+> 2026-12-01 UI 风格收口：以下旧版视觉与文案仅作操作路径/信息项参考。新版已按 D-025 统一为当前 WPF 风格——白色卡片、浅灰底、中性表头、蓝色主操作按钮、纯文本页签/列名，移除 emoji 与旧版多色强调；业务字段、列序、操作步骤和确认节点保持不变。表中"同文案/同样式"表述以本说明为准。
 
 ### 4.1 入库页 `views/gms/inventory/inbound/index.vue`
 
@@ -180,5 +182,6 @@
 - **Domain**：`Product.ApplyInbound` / `SetStockManually`、`InventoryDoc`、`InventoryDocItem`、`StockLog`、`TurnoverWarningSnapshot`；全部保留旧版单号前缀、有符号数量与 int 截断语义。
 - **Application**：`InventoryManagementService` 覆盖单据、流水、财报、周转；`SearchGoodsAsync` 过滤组合商品，等价旧版 `isCombo=0`。手工改库存写 `MANUAL` 流水是 D-024 唯一变更。
 - **Infrastructure**：迁移 `20261201014327_P23InventoryStock` 创建三张库存表；`20261201014839_P23TurnoverSnapshot` 创建 30 天趋势快照表；定点整数金额 `scale=2`、库存 `scale=3`。
-- **Desktop**：主窗口新增独立"进销存管理"按钮；`InventoryManagementWindow` 含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 页；`SmartGoodsSelector` 提供等价联想选择能力；界面按当前 WPF 统一风格组织，不要求旧版颜色/样式/文字逐字一致；导出使用原生 xlsx 写出器并保留旧版 Sheet 名与列名。
-- **自动化测试**：新增 `P23InventoryDomainRulesTests`、`P23InventoryTests`、`P23InventoryUiTests`；全量 90/90 通过（Domain 41、Integration 31、Desktop 18），覆盖 WMA、CAS、int 截断、`MANUAL` 流水、无权限流水查询、财报公式、周转阈值与快照趋势、P2.2 库升级、XAML 加载与界面结构。
+- **Desktop**：主窗口新增独立"进销存管理"按钮；`InventoryManagementWindow` 含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 页；`SmartGoodsSelector` 提供等价联想选择能力；导出使用原生 xlsx 写出器并保留旧版 Sheet 名与列名。
+- **Desktop UI 风格收口（D-025）**：白色卡片、浅灰底、中性表头、蓝色主操作按钮；移除 emoji/旧版多色强调，页签与列名改为纯文本；金额/盈亏仅保留克制的语义色。操作路径、信息项、确认节点与权限联动不变，后端业务零改动。
+- **自动化测试**：新增 `P23InventoryDomainRulesTests`、`P23InventoryTests`、`P23InventoryUiTests`；全量 90/90 通过（Domain 41、Integration 31、Desktop 18），覆盖 WMA、CAS、int 截断、`MANUAL` 流水、无权限流水查询、财报公式、周转阈值与快照趋势、P2.2 库升级、XAML 加载、7 页纯文本页签结构与界面稳定性。

@@ -8,7 +8,30 @@
         WindowStartupLocation="CenterOwner"
         Background="#F6F8FB"
         FontFamily="{StaticResource DefaultFont}">
-    <Grid Margin="18">
+    <Window.Resources>
+        <Style x:Key="InventoryCard" TargetType="Border">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+        <Style x:Key="PrimaryAction" TargetType="Button">
+            <Setter Property="Background" Value="#2563EB" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#0F172A" />
+        </Style>
+        <Style x:Key="MutedText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#64748B" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -16,7 +39,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Text="进销存管理（入库 / 盘点 / 报损 / 流水 / 财报 / 周转 / 手工调整）"
-                   FontSize="19" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,0,10" />
+                   Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
 
         <TabControl x:Name="InventoryTabs" Grid.Row="1" Background="Transparent">
             <!-- 入库 -->
@@ -28,7 +51,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -36,19 +59,19 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="◎" FontSize="26" Foreground="#2563EB" Margin="0,0,14,0" VerticalAlignment="Center" />
+                            <TextBlock Text="选择商品" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center" />
                             <inv:SmartGoodsSelector x:Name="InboundSelector" Grid.Column="1"
                                                     Placeholder="{x:Static inv:InventoryUiText.InboundPlaceholder}" />
-                            <Button x:Name="InboundAddButton" Grid.Column="2" Content="录入商品" Width="100" Height="34"
-                                    Margin="10,0,0,0" Background="#2563EB" Foreground="White" Click="OnInboundAddClick" />
+                            <Button x:Name="InboundAddButton" Grid.Column="2" Content="录入商品" Width="100"
+                                    Style="{StaticResource PrimaryAction}" Margin="10,0,0,0" Click="OnInboundAddClick" />
                             <TextBlock Grid.Column="3" Text="{x:Static inv:InventoryUiText.InboundHint}"
-                                       Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#64748B" />
+                                       Margin="18,0,0,0" VerticalAlignment="Center" Style="{StaticResource MutedText}" />
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Margin="0,10,0,10" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <Border Grid.Row="1" Margin="0,10,0,10" Style="{StaticResource InventoryCard}" Padding="6">
                         <DataGrid x:Name="InboundGrid" AutoGenerateColumns="False" CanUserAddRows="False" RowHeaderWidth="0"
-                                  GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                  BorderThickness="0" Background="White">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="序号" Binding="{Binding Index}" Width="60" IsReadOnly="True" />
                                 <DataGridTextColumn Header="条码" Binding="{Binding Barcode}" Width="160" IsReadOnly="True" />
@@ -56,11 +79,11 @@
                                 <DataGridTextColumn Header="当前库存" Binding="{Binding CurrentStock, StringFormat=N3}" Width="120" IsReadOnly="True" />
                                 <DataGridTextColumn Header="本次进价 (元)" Binding="{Binding Price, Mode=TwoWay, StringFormat=N2}" Width="140" />
                                 <DataGridTextColumn Header="进货数量" Binding="{Binding Qty, Mode=TwoWay, StringFormat=N0}" Width="140" />
-                                <DataGridTextColumn Header="小计 (元)" Binding="{Binding SubTotal, StringFormat=￥N2}" Width="130" IsReadOnly="True" Foreground="#DC2626" FontWeight="Bold" />
+                                <DataGridTextColumn Header="小计 (元)" Binding="{Binding SubTotal, StringFormat=￥N2}" Width="130" IsReadOnly="True" Foreground="#0F172A" FontWeight="SemiBold" />
                                 <DataGridTemplateColumn Header="操作" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="移除" Click="OnRemoveInboundClick" Foreground="#DC2626" HorizontalAlignment="Center" />
+                                            <Button Content="移除" Click="OnRemoveInboundClick" HorizontalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -68,7 +91,7 @@
                         </DataGrid>
                     </Border>
 
-                    <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Grid.Row="2" Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -81,12 +104,12 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="共计进货" FontSize="15" />
-                                <TextBlock x:Name="InboundTotalQtyText" Text="0" FontSize="22" FontWeight="Bold" Foreground="#2563EB" Margin="8,0" />
+                                <TextBlock x:Name="InboundTotalQtyText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#0F172A" Margin="8,0" />
                                 <TextBlock Text="件" FontSize="15" Margin="0,0,20,0" />
                                 <TextBlock Text="总额：" FontSize="15" />
-                                <TextBlock x:Name="InboundTotalAmountText" Text="￥0.00" FontSize="24" FontWeight="Bold" Foreground="#DC2626" Margin="8,0,20,0" />
+                                <TextBlock x:Name="InboundTotalAmountText" Text="￥0.00" FontSize="20" FontWeight="SemiBold" Foreground="#0F172A" Margin="8,0,20,0" />
                                 <Button x:Name="InboundSubmitButton" Content="{x:Static inv:InventoryUiText.InboundConfirm}"
-                                        Width="130" Height="40" FontSize="16" Background="#2563EB" Foreground="White"
+                                        Width="130" Height="40" FontSize="15" Style="{StaticResource PrimaryAction}"
                                         IsEnabled="False" Click="OnSubmitInboundClick" />
                             </StackPanel>
                         </Grid>
@@ -102,7 +125,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -110,19 +133,19 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="◎" FontSize="26" Foreground="#F59E0B" Margin="0,0,14,0" VerticalAlignment="Center" />
+                            <TextBlock Text="盘点商品" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center" />
                             <inv:SmartGoodsSelector x:Name="CheckSelector" Grid.Column="1"
                                                     Placeholder="{x:Static inv:InventoryUiText.CheckPlaceholder}" />
-                            <Button x:Name="CheckLocateButton" Grid.Column="2" Content="定位商品" Width="100" Height="34"
-                                    Margin="10,0,0,0" Background="#F59E0B" Foreground="White" Click="OnCheckAddClick" />
+                            <Button x:Name="CheckLocateButton" Grid.Column="2" Content="定位商品" Width="100"
+                                    Style="{StaticResource PrimaryAction}" Margin="10,0,0,0" Click="OnCheckAddClick" />
                             <TextBlock Grid.Column="3" Text="{x:Static inv:InventoryUiText.CheckHint}"
-                                       Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#64748B" />
+                                       Margin="18,0,0,0" VerticalAlignment="Center" Style="{StaticResource MutedText}" />
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Margin="0,10,0,10" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <Border Grid.Row="1" Margin="0,10,0,10" Style="{StaticResource InventoryCard}" Padding="6">
                         <DataGrid x:Name="CheckGrid" AutoGenerateColumns="False" CanUserAddRows="False" RowHeaderWidth="0"
-                                  GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                  BorderThickness="0" Background="White">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="序号" Width="60" IsReadOnly="True" Binding="{Binding Index}" />
                                 <DataGridTextColumn Header="条码" Binding="{Binding Barcode}" Width="160" IsReadOnly="True" />
@@ -139,7 +162,7 @@
                                 <DataGridTemplateColumn Header="操作" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="移除" Click="OnRemoveCheckClick" Foreground="#DC2626" HorizontalAlignment="Center" />
+                                            <Button Content="移除" Click="OnRemoveCheckClick" HorizontalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -147,7 +170,7 @@
                         </DataGrid>
                     </Border>
 
-                    <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Grid.Row="2" Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -160,10 +183,10 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="本次共盘点" FontSize="15" />
-                                <TextBlock x:Name="CheckTotalCountText" Text="0" FontSize="22" FontWeight="Bold" Foreground="#F59E0B" Margin="8,0" />
+                                <TextBlock x:Name="CheckTotalCountText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#0F172A" Margin="8,0" />
                                 <TextBlock Text="款商品" FontSize="15" Margin="0,0,20,0" />
                                 <Button x:Name="CheckSubmitButton" Content="{x:Static inv:InventoryUiText.CheckSubmit}"
-                                        Width="150" Height="40" FontSize="16" Background="#F59E0B" Foreground="White"
+                                        Width="150" Height="40" FontSize="15" Style="{StaticResource PrimaryAction}"
                                         IsEnabled="False" Click="OnSubmitCheckClick" />
                             </StackPanel>
                         </Grid>
@@ -179,7 +202,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -187,19 +210,19 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="✕" FontSize="26" Foreground="#DC2626" Margin="0,0,14,0" VerticalAlignment="Center" />
+                            <TextBlock Text="报损商品" Foreground="#475569" FontWeight="SemiBold" Margin="0,0,14,0" VerticalAlignment="Center" />
                             <inv:SmartGoodsSelector x:Name="OutboundSelector" Grid.Column="1"
                                                     Placeholder="{x:Static inv:InventoryUiText.OutboundPlaceholder}" />
-                            <Button x:Name="OutboundLocateButton" Grid.Column="2" Content="定位坏件" Width="100" Height="34"
-                                    Margin="10,0,0,0" Background="#DC2626" Foreground="White" Click="OnOutboundLocateClick" />
+                            <Button x:Name="OutboundLocateButton" Grid.Column="2" Content="定位坏件" Width="100"
+                                    Style="{StaticResource PrimaryAction}" Margin="10,0,0,0" Click="OnOutboundLocateClick" />
                             <TextBlock Grid.Column="3" Text="{x:Static inv:InventoryUiText.OutboundHint}"
-                                       Margin="18,0,0,0" VerticalAlignment="Center" Foreground="#64748B" />
+                                       Margin="18,0,0,0" VerticalAlignment="Center" Style="{StaticResource MutedText}" />
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Margin="0,10,0,10" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <Border Grid.Row="1" Margin="0,10,0,10" Style="{StaticResource InventoryCard}" Padding="6">
                         <DataGrid x:Name="OutboundGrid" AutoGenerateColumns="False" CanUserAddRows="False" RowHeaderWidth="0"
-                                  GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                  BorderThickness="0" Background="White">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="序号" Width="60" IsReadOnly="True" Binding="{Binding Index}" />
                                 <DataGridTextColumn Header="条码" Binding="{Binding Barcode}" Width="160" IsReadOnly="True" />
@@ -207,11 +230,11 @@
                                 <DataGridTextColumn Header="当前库存" Binding="{Binding CurrentStock, StringFormat=N3}" Width="120" IsReadOnly="True" />
                                 <DataGridTextColumn Header="成本进价 (元)" Binding="{Binding Price, Mode=TwoWay, StringFormat=N2}" Width="140" />
                                 <DataGridTextColumn Header="报损数量" Binding="{Binding Qty, Mode=TwoWay, StringFormat=N0}" Width="140" />
-                                <DataGridTextColumn Header="损失小计 (元)" Binding="{Binding SubTotal, StringFormat=￥N2}" Width="130" IsReadOnly="True" Foreground="#DC2626" FontWeight="Bold" />
+                                <DataGridTextColumn Header="损失小计 (元)" Binding="{Binding SubTotal, StringFormat=￥N2}" Width="130" IsReadOnly="True" Foreground="#0F172A" FontWeight="SemiBold" />
                                 <DataGridTemplateColumn Header="操作" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Button Content="移除" Click="OnRemoveOutboundClick" Foreground="#DC2626" HorizontalAlignment="Center" />
+                                            <Button Content="移除" Click="OnRemoveOutboundClick" HorizontalAlignment="Center" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -219,7 +242,7 @@
                         </DataGrid>
                     </Border>
 
-                    <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Grid.Row="2" Style="{StaticResource InventoryCard}" Padding="14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -232,12 +255,12 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="共计报损" FontSize="15" />
-                                <TextBlock x:Name="OutboundTotalQtyText" Text="0" FontSize="22" FontWeight="Bold" Foreground="#2563EB" Margin="8,0" />
+                                <TextBlock x:Name="OutboundTotalQtyText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="#0F172A" Margin="8,0" />
                                 <TextBlock Text="件" FontSize="15" Margin="0,0,20,0" />
                                 <TextBlock Text="共计亏损：" FontSize="15" />
-                                <TextBlock x:Name="OutboundTotalAmountText" Text="- ￥0.00" FontSize="24" FontWeight="Bold" Foreground="#DC2626" Margin="8,0,20,0" />
+                                <TextBlock x:Name="OutboundTotalAmountText" Text="- ￥0.00" FontSize="20" FontWeight="SemiBold" Foreground="#0F172A" Margin="8,0,20,0" />
                                 <Button x:Name="OutboundSubmitButton" Content="{x:Static inv:InventoryUiText.OutboundSubmit}"
-                                        Width="130" Height="40" FontSize="16" Background="#DC2626" Foreground="White"
+                                        Width="130" Height="40" FontSize="15" Style="{StaticResource PrimaryAction}"
                                         IsEnabled="False" Click="OnSubmitOutboundClick" />
                             </StackPanel>
                         </Grid>
@@ -252,7 +275,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12">
+                    <Border Style="{StaticResource InventoryCard}" Padding="12">
                         <StackPanel Orientation="Horizontal">
                             <inv:SmartGoodsSelector x:Name="LogGoodsSelector" Width="320"
                                                     Placeholder="{x:Static inv:InventoryUiText.SelectorPlaceholder}"
@@ -263,9 +286,9 @@
                             <Button x:Name="LogQueryButton" Content="查询" Width="90" Height="34" Margin="10,0,0,0" Click="OnQueryLogsClick" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Margin="0,10,0,0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <Border Grid.Row="1" Margin="0,10,0,0" Style="{StaticResource InventoryCard}" Padding="6">
                         <DataGrid x:Name="StockLogsGrid" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                  RowHeaderWidth="0" GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                  RowHeaderWidth="0" BorderThickness="0" Background="White">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="发生时间" Binding="{Binding TimeText}" Width="170" />
                                 <DataGridTextColumn Header="商品名称" Binding="{Binding GoodsName}" Width="*" />
@@ -303,10 +326,10 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel>
-                        <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisTitle}" FontSize="20" FontWeight="Bold" Foreground="#1E293B" />
-                        <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisSubtitle}" FontSize="12" Foreground="#64748B" Margin="0,3,0,8" />
+                        <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisTitle}" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisSubtitle}" FontSize="12" Style="{StaticResource MutedText}" Margin="0,3,0,8" />
                     </StackPanel>
-                    <Border Grid.Row="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <Border Grid.Row="1" Style="{StaticResource InventoryCard}" Padding="10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -323,14 +346,14 @@
                                 <Button Content="最近7天" Width="70" Height="30" Margin="10,0,0,0" Click="OnAnalysisQuick7Click" />
                                 <Button Content="本月至今" Width="70" Height="30" Margin="6,0,0,0" Click="OnAnalysisQuickMonthClick" />
                                 <Button Content="上个月" Width="70" Height="30" Margin="6,0,0,0" Click="OnAnalysisQuickLastMonthClick" />
-                                <Button x:Name="AnalysisQueryButton" Content="{x:Static inv:InventoryUiText.AnalysisAudit}" Width="140" Height="34"
-                                        Margin="14,0,0,0" Background="#4F46E5" Foreground="White" Click="OnAnalysisQueryClick" />
+                                <Button x:Name="AnalysisQueryButton" Content="{x:Static inv:InventoryUiText.AnalysisAudit}" Width="140"
+                                        Style="{StaticResource PrimaryAction}" Margin="14,0,0,0" Click="OnAnalysisQueryClick" />
                             </StackPanel>
                             <Button Grid.Column="1" x:Name="AnalysisExportButton" Content="{x:Static inv:InventoryUiText.AnalysisExport}"
-                                    Width="130" Height="34" Background="#16A34A" Foreground="White" Click="OnAnalysisExportClick" />
+                                    Width="130" Style="{StaticResource PrimaryAction}" Click="OnAnalysisExportClick" />
                         </Grid>
                     </Border>
-                    <Border Grid.Row="2" Margin="0,10,0,6" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <Border Grid.Row="2" Margin="0,10,0,6" Style="{StaticResource InventoryCard}" Padding="6">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -344,24 +367,24 @@
                                     <ColumnDefinition Width="110" /><ColumnDefinition Width="120" />
                                     <ColumnDefinition Width="120" /><ColumnDefinition Width="150" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.ColumnSpan="2" Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1" Padding="3">
-                                    <TextBlock Text="商品基础档案" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <Border Grid.ColumnSpan="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="3">
+                                    <TextBlock Text="商品基础档案" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" />
                                 </Border>
-                                <Border Grid.Column="2" Grid.ColumnSpan="2" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" Padding="3">
-                                    <TextBlock Text="📥 资产入库阵营" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <Border Grid.Column="2" Grid.ColumnSpan="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="3">
+                                    <TextBlock Text="资产入库" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" />
                                 </Border>
-                                <Border Grid.Column="4" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" Padding="3">
-                                    <TextBlock Text="🛒 业务出库" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <Border Grid.Column="4" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="3">
+                                    <TextBlock Text="业务出库" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" />
                                 </Border>
-                                <Border Grid.Column="5" Grid.ColumnSpan="2" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" Padding="3">
-                                    <TextBlock Text="🚨 风控与非正常损耗" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <Border Grid.Column="5" Grid.ColumnSpan="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="3">
+                                    <TextBlock Text="非正常损耗" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" />
                                 </Border>
-                                <Border Grid.Column="7" Grid.ColumnSpan="3" Background="#FFF7ED" BorderBrush="#FED7AA" BorderThickness="1" Padding="3">
-                                    <TextBlock Text="💰 财务核算指标" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                                <Border Grid.Column="7" Grid.ColumnSpan="3" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" Padding="3">
+                                    <TextBlock Text="财务核算指标" HorizontalAlignment="Center" FontWeight="SemiBold" Foreground="#475569" />
                                 </Border>
                             </Grid>
                             <DataGrid x:Name="AnalysisGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                      RowHeaderWidth="0" GridLinesVisibility="All" BorderThickness="0" Background="White"
+                                      RowHeaderWidth="0" BorderThickness="0" Background="White"
                                       CanUserSortColumns="True">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="审计标的物 (商品)" Binding="{Binding Source.GoodsName}" Width="180" />
@@ -378,10 +401,10 @@
                             </DataGrid>
                         </Grid>
                     </Border>
-                    <Border Grid.Row="3" Background="#FFF5F5" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="8">
+                    <Border Grid.Row="3" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisTotalRow}" FontWeight="Bold" Foreground="#C53030" Margin="0,0,16,0" />
-                            <TextBlock x:Name="AnalysisTotalText" Foreground="#C53030" FontWeight="Bold" />
+                            <TextBlock Text="{x:Static inv:InventoryUiText.AnalysisTotalRow}" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,0,16,0" />
+                            <TextBlock x:Name="AnalysisTotalText" FontWeight="SemiBold" Foreground="#0F172A" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -395,13 +418,13 @@
                         <RowDefinition Height="240" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverTitle}" FontSize="20" FontWeight="Bold" Foreground="#1E293B" Margin="0,0,0,8" />
+                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverTitle}" Style="{StaticResource SectionTitle}" />
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="8*" />
                             <ColumnDefinition Width="4*" />
                         </Grid.ColumnDefinitions>
-                        <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,8,0">
+                        <Border Style="{StaticResource InventoryCard}" Padding="10" Margin="0,0,8,0">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -411,14 +434,14 @@
                                 <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverTrend}" FontWeight="SemiBold" />
                                 <Canvas x:Name="TrendCanvas" Grid.Row="1" Margin="6" ClipToBounds="True" />
                                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <Rectangle Width="14" Height="3" Fill="#F56C6C" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="缺货补货压力" Margin="0,0,18,0" FontSize="11" />
-                                    <Rectangle Width="14" Height="3" Fill="#909399" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="积压清仓压力" FontSize="11" />
+                                    <Rectangle Width="14" Height="3" Fill="#2563EB" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="缺货补货压力" Margin="0,0,18,0" FontSize="11" Style="{StaticResource MutedText}" />
+                                    <Rectangle Width="14" Height="3" Fill="#64748B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="积压清仓压力" FontSize="11" Style="{StaticResource MutedText}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Border Grid.Column="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="10">
+                        <Border Grid.Column="1" Style="{StaticResource InventoryCard}" Padding="10">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -435,7 +458,7 @@
                         </Border>
                     </Grid>
                     <TabControl Grid.Row="2" Margin="0,10,0,0" Background="White">
-                        <TabItem Header="🔥 紧急补货">
+                        <TabItem Header="紧急补货">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -446,23 +469,23 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverReplenishTrigger}" Foreground="#B45309" Margin="6" />
+                                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverReplenishTrigger}" Style="{StaticResource MutedText}" Margin="6" />
                                     <Button x:Name="TurnoverReplenishExport" Grid.Column="1" Content="{x:Static inv:InventoryUiText.TurnoverReplenishExport}"
-                                            Width="130" Height="32" Margin="6" Background="#2563EB" Foreground="White" Click="OnExportReplenishClick" />
+                                            Width="130" Height="32" Margin="6" Style="{StaticResource PrimaryAction}" Click="OnExportReplenishClick" />
                                 </Grid>
                                 <DataGrid x:Name="ReplenishGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                          RowHeaderWidth="0" GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                          RowHeaderWidth="0" BorderThickness="0" Background="White">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="排" Width="45" Binding="{Binding Index}" />
                                         <DataGridTextColumn Header="商品名称" Binding="{Binding Source.GoodsName}" Width="*" />
                                         <DataGridTextColumn Header="近30天销量" Binding="{Binding Source.Sales30Days}" Width="100" />
                                         <DataGridTextColumn Header="当前库存" Binding="{Binding StockText}" Width="100" />
-                                        <DataGridTextColumn Header="💡 建议补货" Binding="{Binding SuggestedText}" Width="120" />
+                                        <DataGridTextColumn Header="建议补货" Binding="{Binding SuggestedText}" Width="120" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
                         </TabItem>
-                        <TabItem Header="🧊 积压库存">
+                        <TabItem Header="积压库存">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -473,18 +496,18 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverDeadTrigger}" Foreground="#475569" Margin="6" />
+                                    <TextBlock Text="{x:Static inv:InventoryUiText.TurnoverDeadTrigger}" Style="{StaticResource MutedText}" Margin="6" />
                                     <Button x:Name="TurnoverDeadExport" Grid.Column="1" Content="{x:Static inv:InventoryUiText.TurnoverDeadExport}"
-                                            Width="130" Height="32" Margin="6" Background="#DC2626" Foreground="White" Click="OnExportDeadClick" />
+                                            Width="130" Height="32" Margin="6" Style="{StaticResource PrimaryAction}" Click="OnExportDeadClick" />
                                 </Grid>
                                 <DataGrid x:Name="DeadStockGrid" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
-                                          RowHeaderWidth="0" GridLinesVisibility="All" BorderThickness="0" Background="White">
+                                          RowHeaderWidth="0" BorderThickness="0" Background="White">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="排" Width="45" Binding="{Binding Index}" />
                                         <DataGridTextColumn Header="商品名称" Binding="{Binding Source.GoodsName}" Width="*" />
                                         <DataGridTextColumn Header="积压数量" Binding="{Binding Source.CurrentStock, StringFormat=N3}" Width="100" />
                                         <DataGridTextColumn Header="最后售出时间" Binding="{Binding LastSaleText}" Width="170" />
-                                        <DataGridTextColumn Header="🧊 沉睡天数" Binding="{Binding DeadDaysText}" Width="120" />
+                                        <DataGridTextColumn Header="沉睡天数" Binding="{Binding DeadDaysText}" Width="120" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
@@ -501,10 +524,10 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+                    <Border Style="{StaticResource InventoryCard}" Padding="14">
                         <StackPanel>
-                            <TextBlock Text="{x:Static inv:InventoryUiText.ManualAdjustTitle}" FontSize="17" FontWeight="SemiBold" />
-                            <TextBlock Text="{x:Static inv:InventoryUiText.ManualAdjustHint}" Foreground="#64748B" Margin="0,4,0,12" />
+                            <TextBlock Text="{x:Static inv:InventoryUiText.ManualAdjustTitle}" FontSize="17" FontWeight="SemiBold" Foreground="#0F172A" />
+                            <TextBlock Text="{x:Static inv:InventoryUiText.ManualAdjustHint}" Style="{StaticResource MutedText}" Margin="0,4,0,12" />
                             <StackPanel Orientation="Horizontal">
                                 <inv:SmartGoodsSelector x:Name="ManualSelector" Width="340"
                                                         Placeholder="{x:Static inv:InventoryUiText.SelectorPlaceholder}"
@@ -517,19 +540,19 @@
                                 <TextBox x:Name="ManualReasonBox" Width="240" Height="34" VerticalContentAlignment="Center"
                                          Tag="{x:Static inv:InventoryUiText.ManualAdjustReasonPlaceholder}" />
                                 <Button x:Name="ManualSubmitButton" Content="确认调整" Width="110" Height="34" Margin="14,0,0,0"
-                                        Background="#7C3AED" Foreground="White" Click="OnManualAdjustClick" />
+                                        Style="{StaticResource PrimaryAction}" Click="OnManualAdjustClick" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Margin="0,10,0,0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="8">
+                    <Border Grid.Row="1" Margin="0,10,0,0" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8">
                         <TextBlock Text="说明：旧版 GmsGoodsStockService.updateStock 直接改库存不写流水；D-024 明确新版必须写 MANUAL 流水，这是本切片唯一获许可的行为变更。"
-                                   Foreground="#64748B" TextWrapping="Wrap" />
+                                   Style="{StaticResource MutedText}" TextWrapping="Wrap" />
                     </Border>
                 </Grid>
             </TabItem>
         </TabControl>
 
-        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,10,0,0" Foreground="#64748B" TextWrapping="Wrap"
+        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="0,10,0,0" Style="{StaticResource MutedText}" TextWrapping="Wrap"
                    Text="提示：入库 / 盘点 / 报损写单据与流水；流水查询按旧版保持无权限校验，界面入口由菜单权限控制。" />
     </Grid>
 </Window>

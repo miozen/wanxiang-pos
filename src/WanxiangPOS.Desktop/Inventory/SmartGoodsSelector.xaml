@@ -16,7 +16,7 @@
                    Text="{Binding Placeholder, RelativeSource={RelativeSource AncestorType=UserControl}}"
                    Margin="12,0,0,0"
                    VerticalAlignment="Center"
-                   Foreground="#94A3B8"
+                   Foreground="#64748B"
                    IsHitTestVisible="False"
                    Visibility="Visible" />
         <Popup x:Name="SuggestionPopup"
@@ -42,16 +42,16 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#0F172A" />
-                                    <TextBlock Text="{Binding Barcode}" FontSize="11" Foreground="#94A3B8" />
+                                    <TextBlock Text="{Binding Barcode}" FontSize="11" Foreground="#64748B" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding SalePrice, StringFormat=￥N2}" Margin="10,0" Foreground="#DC2626" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding Stock, StringFormat=存:N0}" VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="#16A34A" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Stock}" Value="0">
-                                                    <Setter Property="Foreground" Value="#DC2626" />
+                                    <TextBlock Grid.Column="1" Text="{Binding SalePrice, StringFormat=￥N2}" Margin="10,0" Foreground="#0F172A" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Stock, StringFormat=存:N0}" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#64748B" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Stock}" Value="0">
+                                                        <Setter Property="Foreground" Value="#B91C1C" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>

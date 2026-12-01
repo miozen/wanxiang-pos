@@ -1,7 +1,7 @@
 namespace WanxiangPOS.Desktop.Inventory;
 
 /// <summary>
-/// P2.3 界面文案常量。旧版 Vue 页面逐字复刻，测试按此校验，防止后续"顺手优化"破坏 1:1 口径。
+/// P2.3 界面文案常量。按 D-025 作为当前界面稳定性快照，不再要求与旧版 Vue 逐字一致。
 /// </summary>
 public static class InventoryUiText
 {
@@ -14,7 +14,7 @@ public static class InventoryUiText
     public const string InboundZeroConfirm = "继续入库";
     public const string InboundZeroCancel = "我回去改改";
     public const string InboundNotFound = "未找到条码为 {0} 的普通商品！请先在商品库建档。";
-    public const string InboundSuccess = "🎉 进货入库成功！库存已自动更新！";
+    public const string InboundSuccess = "进货入库成功，库存已自动更新。";
     public const string InboundConfirm = "确认入库";
 
     public const string CheckPlaceholder = "扫码枪滴入要盘点的商品，或拼音联想点选";
@@ -27,7 +27,7 @@ public static class InventoryUiText
     public const string CheckConfirm = "盘点后，系统的库存将被强制替换为【货架实际数量】，此操作不可逆，确定执行吗？";
     public const string CheckConfirmOk = "确定覆盖";
     public const string CheckConfirmCancel = "再核对一下";
-    public const string CheckSuccess = "🎉 盘点完成！库存已按实际数量修正！";
+    public const string CheckSuccess = "盘点完成，库存已按实际数量修正。";
     public const string CheckSubmit = "确认覆盖库存";
 
     public const string OutboundPlaceholder = "扫码枪滴入要报损的商品，或拼音联想点选";
@@ -61,8 +61,8 @@ public static class InventoryUiText
     public const string AnalysisTotalRow = "全盘总计";
 
     public const string TurnoverTitle = "周转预警中心 (Lead Time)";
-    public const string TurnoverTrend = "📈 近 30 天全店库存预警压力趋势";
-    public const string TurnoverBlacklist = "☠️ 近 30 天预警高频黑榜";
+    public const string TurnoverTrend = "近 30 天全店库存预警压力趋势";
+    public const string TurnoverBlacklist = "近 30 天预警高频黑榜";
     public const string TurnoverReplenishTrigger = "触发条件：当前库存不足以支撑 3 天的预估销量。";
     public const string TurnoverDeadTrigger = "触发条件：库存 > 0，但超过 60 天未产生任何销售记录。";
     public const string TurnoverReplenishExport = "导出采购单";
@@ -79,15 +79,15 @@ public static class InventoryUiText
 
     public static string TypeLabel(string type) => type switch
     {
-        "SALE" => "🛒 销售",
-        "RETURN" => "🔄 退货",
-        "INBOUND" => "📦 入库",
-        "CHECK" => "⚖️ 盘点",
-        "OUTBOUND" => "🗑️ 报损",
-        "SCRAP" => "🗑️ 报损",
-        "MEMBER_PICKUP" => "🤝 会员提货",
-        "MEMBER_PICKUP_RETURN" => "↩️ 提货退回",
-        "MANUAL" => "✍️ 手工调整",
+        "SALE" => "销售",
+        "RETURN" => "退货",
+        "INBOUND" => "入库",
+        "CHECK" => "盘点",
+        "OUTBOUND" => "报损",
+        "SCRAP" => "报损",
+        "MEMBER_PICKUP" => "会员提货",
+        "MEMBER_PICKUP_RETURN" => "提货退回",
+        "MANUAL" => "手工调整",
         _ => type
     };
 

@@ -49,9 +49,9 @@ public partial class InventoryManagementWindow : Window
 
         LogTypeCombo.ItemsSource = new[]
         {
-            "🛒 销售出库 (SALE)", "🔄 售后退回 (RETURN)", "📦 采购入库 (INBOUND)",
-            "⚖️ 盘点校准 (CHECK)", "🗑️ 报损出库 (SCRAP)", "🤝 会员提货 (MEMBER_PICKUP)",
-            "↩️ 会员提货退回 (MEMBER_PICKUP_RETURN)", "✍️ 手工调整 (MANUAL)"
+            "销售出库 (SALE)", "售后退回 (RETURN)", "采购入库 (INBOUND)",
+            "盘点校准 (CHECK)", "报损出库 (SCRAP)", "会员提货 (MEMBER_PICKUP)",
+            "会员提货退回 (MEMBER_PICKUP_RETURN)", "手工调整 (MANUAL)"
         };
 
         _trendTimer = new DispatcherTimer(TimeSpan.FromMinutes(5), DispatcherPriority.Normal, OnTrendTimerTick, Dispatcher);
@@ -548,12 +548,12 @@ public partial class InventoryManagementWindow : Window
         var max = Math.Max(1, _trend.ReplenishCounts.Concat(_trend.DeadStockCounts).Max());
         var stepX = width / 29d;
 
-        AddPolyline(_trend.ReplenishCounts, new SolidColorBrush(Color.FromRgb(245, 108, 108)), false, width, height, max, stepX);
-        AddPolyline(_trend.DeadStockCounts, new SolidColorBrush(Color.FromRgb(144, 147, 153)), true, width, height, max, stepX);
+        AddPolyline(_trend.ReplenishCounts, InventoryPalette.Primary, false, width, height, max, stepX);
+        AddPolyline(_trend.DeadStockCounts, InventoryPalette.Muted, true, width, height, max, stepX);
 
         for (var i = 0; i < _trend.Dates.Count; i += 5)
         {
-            var label = new TextBlock { Text = _trend.Dates[i], FontSize = 10, Foreground = Brushes.Gray };
+            var label = new TextBlock { Text = _trend.Dates[i], FontSize = 10, Foreground = InventoryPalette.Muted };
             Canvas.SetLeft(label, i * stepX);
             Canvas.SetTop(label, height + 8);
             TrendCanvas.Children.Add(label);

@@ -4,6 +4,21 @@ using WanxiangPOS.Application.Inventory;
 
 namespace WanxiangPOS.Desktop.Inventory;
 
+internal static class InventoryPalette
+{
+    public static readonly Brush Primary = Create(0x25, 0x63, 0xEB);
+    public static readonly Brush Positive = Create(0x15, 0x80, 0x3D);
+    public static readonly Brush Negative = Create(0xB9, 0x1C, 0x1C);
+    public static readonly Brush Muted = Create(0x64, 0x74, 0x8B);
+
+    private static Brush Create(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+}
+
 public abstract class ObservableRow : INotifyPropertyChanged
 {
     private int _index;
@@ -102,10 +117,10 @@ public sealed class CheckRow : ObservableRow
     public int Difference => Qty - (int)CurrentStock;
     public string DifferenceText => Difference > 0 ? $"+{Difference}" : Difference.ToString();
     public Brush DifferenceBrush => Difference > 0
-        ? new SolidColorBrush(Color.FromRgb(22, 163, 74))
+        ? InventoryPalette.Positive
         : Difference < 0
-            ? new SolidColorBrush(Color.FromRgb(220, 38, 38))
-            : new SolidColorBrush(Color.FromRgb(148, 163, 184));
+            ? InventoryPalette.Negative
+            : InventoryPalette.Muted;
 }
 
 public sealed class OutboundRow : ObservableRow
@@ -166,8 +181,10 @@ public sealed class StockLogRowView
         AfterQuantityText = source.AfterQuantity.ToString("0.###");
         CostText = $"￥{source.CostPriceSnapshot:N2}";
         ImpactText = $"{(source.ImpactAmount >= 0m ? "+" : string.Empty)}￥{source.ImpactAmount:N2}";
-        QuantityBrush = source.Quantity > 0m ? Brushes.Green : Brushes.Red;
-        ImpactBrush = source.ImpactAmount >= 0m ? Brushes.Green : Brushes.Red;
+        QuantityBrush = source.Quantity > 0m
+            ? InventoryPalette.Positive
+            : source.Quantity < 0m ? InventoryPalette.Negative : InventoryPalette.Muted;
+        ImpactBrush = source.ImpactAmount >= 0m ? InventoryPalette.Positive : InventoryPalette.Negative;
     }
 
     public StockLogView Source { get; }

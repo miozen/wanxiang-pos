@@ -84,6 +84,21 @@ public sealed class P23InventoryUiTests
                     {
                         throw new Exception($"Expected 7 inventory pages, got {tabs.Items.Count}.");
                     }
+
+                    // D-025：界面按当前 WPF 统一风格，页签使用纯文本标题，不再保留旧版 emoji/图标前缀。
+                    var expectedHeaders = new[]
+                    {
+                        "入库", "盘点", "报损", "库存流水", "进销存财报", "周转预警", "手工改库存"
+                    };
+                    for (var i = 0; i < expectedHeaders.Length; i++)
+                    {
+                        var header = ((TabItem)tabs.Items[i]!).Header as string;
+                        if (header != expectedHeaders[i])
+                        {
+                            throw new Exception($"Unexpected tab header at {i}: '{header}'.");
+                        }
+                    }
+
                     window.Close();
                 }
                 catch (Exception ex)
