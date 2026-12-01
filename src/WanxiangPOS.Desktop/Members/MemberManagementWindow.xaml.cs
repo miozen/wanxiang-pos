@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using WanxiangPOS.Application.Members;
 using WanxiangPOS.Application.System;
@@ -16,7 +17,10 @@ public partial class MemberManagementWindow : Window
 
     private readonly MemberManagementService _service;
     private readonly CurrentUserSession _currentUser;
+    private readonly DispatcherTimer _quickSearchDebounce = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private bool _suppressQuickSelection;
+    private bool _suppressQuickTextChanged;
+    private bool _keyboardNavigating;
     private MemberCatalogView _catalog = new(new List<MemberBrandOptionView>(), new List<MemberLevelOptionView>());
 
     public MemberManagementWindow(MemberManagementService service, CurrentUserSession currentUser)
@@ -25,6 +29,12 @@ public partial class MemberManagementWindow : Window
         _service = service;
         _currentUser = currentUser;
         RankKindCombo.ItemsSource = RankHeaders;
+        _quickSearchDebounce.Tick += async (_, _) =>
+        {
+            _quickSearchDebounce.Stop();
+            await OnQuickLocateAsync();
+        };
+        Closed += (_, _) => _quickSearchDebounce.Stop();
         Loaded += async (_, _) => await LoadAsync();
     }
 
@@ -106,67 +116,132 @@ public partial class MemberManagementWindow : Window
 
     // ---------- 查询 ----------
 
+    // 旧版 el-select 的 remote-method：输入即搜，Element Plus 默认 300ms 防抖。
+    private void OnQuickSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressQuickTextChanged)
+        {
+            return;
+        }
+
+        _quickSearchDebounce.Stop();
+        _quickSearchDebounce.Start();
+    }
+
     private async void OnQuickSearchKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        switch (e.Key)
         {
-            await OnQuickLocateAsync();
+            case Key.Down when QuickCandidatesList.Items.Count > 0:
+                MoveQuickSelection(1);
+                e.Handled = true;
+                break;
+            case Key.Up when QuickCandidatesList.Items.Count > 0:
+                MoveQuickSelection(-1);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                e.Handled = true;
+                _quickSearchDebounce.Stop();
+                if (QuickCandidatePanel.Visibility != Visibility.Visible || QuickCandidatesList.Items.Count == 0)
+                {
+                    await OnQuickLocateAsync();
+                }
+
+                if (QuickCandidatePanel.Visibility == Visibility.Visible && QuickCandidatesList.Items.Count > 0)
+                {
+                    // 旧版 default-first-option：未手动高亮时回车直接选第一条。
+                    var index = QuickCandidatesList.SelectedIndex >= 0
+                        ? QuickCandidatesList.SelectedIndex
+                        : 0;
+                    await LocateCandidateAsync((MemberOptionRow)QuickCandidatesList.Items[index]!);
+                }
+                break;
+            case Key.Escape when QuickCandidatePanel.Visibility == Visibility.Visible:
+                ClearQuickCandidates();
+                e.Handled = true;
+                break;
         }
     }
+
+    private void MoveQuickSelection(int delta)
+    {
+        var count = QuickCandidatesList.Items.Count;
+        _keyboardNavigating = true;
+        QuickCandidatesList.SelectedIndex = MemberQuickSearchPolicy.MoveIndex(QuickCandidatesList.SelectedIndex, delta, count);
+        if (QuickCandidatesList.SelectedItem is not null)
+        {
+            QuickCandidatesList.ScrollIntoView(QuickCandidatesList.SelectedItem);
+        }
+        _keyboardNavigating = false;
+    }
+
+    private void OnQuickCandidatesKeyDown(object sender, KeyEventArgs e) => OnQuickSearchKeyDown(sender, e);
 
     private async void OnQuickLocateClick(object sender, RoutedEventArgs e) => await OnQuickLocateAsync();
 
     private async Task OnQuickLocateAsync()
     {
         var term = QuickSearchBox.Text.Trim();
+        if (term.Length == 0)
+        {
+            // 旧版 el-select clear：清空输入后恢复全部会员。
+            ClearQuickCandidates();
+            CodeFilterBox.Text = string.Empty;
+            await LoadAsync();
+            StatusText.Text = "已显示全部会员。";
+            return;
+        }
+
         if (!MemberQuickSearchPolicy.ShouldSearch(term))
         {
             ClearQuickCandidates();
-            StatusText.Text = term.Length == 0
-                ? "请输入会员名称或手机号。"
-                : "纯数字请输入至少 4 位。";
+            StatusText.Text = "纯数字请输入至少 4 位。";
             return;
         }
 
         try
         {
-            // 旧版 pos-search 返回全部候选，由用户从下拉中点选，绝不自动取第一条。
+            // 旧版 pos-search 返回全部候选，输入即自动展开，绝不自动取第一条定位。
             var matches = await _service.SearchMembersAsync(term);
-            _suppressQuickSelection = true;
-            QuickCandidatesList.ItemsSource = matches.Select(MemberOptionRow.From).ToList();
-            QuickCandidatesList.SelectedItem = null;
             if (matches.Count == 0)
             {
-                QuickCandidatePopup.IsOpen = false;
+                ClearQuickCandidates();
                 StatusText.Text = "未找到匹配的会员。";
                 return;
             }
 
-            QuickCandidatePopup.IsOpen = true;
-            StatusText.Text = $"找到 {matches.Count} 位匹配会员，请从列表中选择一位。";
+            _suppressQuickSelection = true;
+            QuickCandidatesList.ItemsSource = matches.Select(MemberOptionRow.From).ToList();
+            QuickCandidatesList.SelectedIndex = -1;
+            _suppressQuickSelection = false;
+            QuickCandidatePanel.Visibility = Visibility.Visible;
+            StatusText.Text = $"找到 {matches.Count} 位匹配会员，可用上下键选择或回车定位。";
         }
         catch (BusinessException ex)
         {
             StatusText.Text = ex.Message;
         }
-        finally
-        {
-            _suppressQuickSelection = false;
-        }
     }
 
     private async void OnQuickCandidateSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressQuickSelection || QuickCandidatesList.SelectedItem is not MemberOptionRow option)
+        if (_suppressQuickSelection || _keyboardNavigating ||
+            QuickCandidatesList.SelectedItem is not MemberOptionRow option)
         {
             return;
         }
 
-        // 清空选中，保证再次点选同一候选仍能触发定位。
+        // 鼠标点选即定位；清空选中以支持重复点选同一候选。
+        await LocateCandidateAsync(option);
+    }
+
+    private async Task LocateCandidateAsync(MemberOptionRow option)
+    {
         _suppressQuickSelection = true;
         QuickCandidatesList.SelectedItem = null;
         _suppressQuickSelection = false;
-        QuickCandidatePopup.IsOpen = false;
+        ClearQuickCandidates();
         CodeFilterBox.Text = option.Code;
         NameFilterBox.Text = string.Empty;
         PhoneFilterBox.Text = string.Empty;
@@ -184,10 +259,11 @@ public partial class MemberManagementWindow : Window
 
     private void ClearQuickCandidates()
     {
+        _quickSearchDebounce.Stop();
         _suppressQuickSelection = true;
         QuickCandidatesList.ItemsSource = null;
-        QuickCandidatesList.SelectedItem = null;
-        QuickCandidatePopup.IsOpen = false;
+        QuickCandidatesList.SelectedIndex = -1;
+        QuickCandidatePanel.Visibility = Visibility.Collapsed;
         _suppressQuickSelection = false;
     }
 
@@ -209,7 +285,9 @@ public partial class MemberManagementWindow : Window
         NameFilterBox.Text = string.Empty;
         PhoneFilterBox.Text = string.Empty;
         TypeFilterBox.Text = string.Empty;
+        _suppressQuickTextChanged = true;
         QuickSearchBox.Text = string.Empty;
+        _suppressQuickTextChanged = false;
         ClearQuickCandidates();
         await LoadAsync();
         StatusText.Text = "会员档案已刷新。";

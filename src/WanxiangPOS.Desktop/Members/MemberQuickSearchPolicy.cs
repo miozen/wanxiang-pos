@@ -19,4 +19,20 @@ public static class MemberQuickSearchPolicy
 
         return !IsPureDigits(term) || term.Length >= 4;
     }
+
+    // 旧版 el-select 上下键在候选间移动，到头/尾停止，不循环。
+    public static int MoveIndex(int current, int delta, int count)
+    {
+        if (count <= 0)
+        {
+            return -1;
+        }
+
+        if (current < 0)
+        {
+            return delta > 0 ? 0 : count - 1;
+        }
+
+        return Math.Clamp(current + delta, 0, count - 1);
+    }
 }

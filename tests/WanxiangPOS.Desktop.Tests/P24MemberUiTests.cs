@@ -61,7 +61,7 @@ public sealed class P24MemberUiTests
 
                     foreach (var controlName in new[]
                              {
-                                 "QuickSearchBox", "QuickCandidatePopup", "QuickCandidatesList",
+                                 "QuickSearchBox", "QuickCandidatePanel", "QuickCandidatesList",
                                  "AddButton", "EditButton", "DeleteButton", "TemplateButton",
                                  "ImportButton", "ExportButton", "MembersGrid", "LogsGrid", "DormantGrid",
                                  "RankGrid", "MergeSourceCombo", "MergeTargetCombo", "MergeRequestNoBox", "StatusText"
@@ -115,6 +115,17 @@ public sealed class P24MemberUiTests
         Assert.True(MemberQuickSearchPolicy.ShouldSearch(" 张 "));
         Assert.True(MemberQuickSearchPolicy.IsPureDigits("8000"));
         Assert.False(MemberQuickSearchPolicy.IsPureDigits("张8000"));
+    }
+
+    [Fact]
+    public void MemberQuickSearch_KeyboardNavigationStopsAtEdges()
+    {
+        Assert.Equal(-1, MemberQuickSearchPolicy.MoveIndex(-1, 1, 0));
+        Assert.Equal(0, MemberQuickSearchPolicy.MoveIndex(-1, 1, 3));
+        Assert.Equal(2, MemberQuickSearchPolicy.MoveIndex(-1, -1, 3));
+        Assert.Equal(1, MemberQuickSearchPolicy.MoveIndex(0, 1, 3));
+        Assert.Equal(2, MemberQuickSearchPolicy.MoveIndex(2, 1, 3));
+        Assert.Equal(0, MemberQuickSearchPolicy.MoveIndex(0, -1, 3));
     }
 
     [Fact]
