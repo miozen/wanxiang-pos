@@ -135,14 +135,17 @@ public sealed class P24MemberUiTests
                 Assert.Contains("银卡,金卡", xml);
             }
 
-            var rows = MemberXlsx.ReadImportRows(path);
+            var catalog = new MemberCatalogView(
+                [new MemberBrandOptionView("42", "测试品牌")],
+                [new MemberLevelOptionView("SILVER", "银卡", true)]);
+            var rows = MemberXlsx.ReadImportRows(path, catalog);
             var row = Assert.Single(rows);
             Assert.Equal("张三", row.Name);
             Assert.Equal("13800138000", row.Phone);
             Assert.Equal(10m, row.Balance);
             Assert.Equal(2m, row.Coupon);
             Assert.Equal(1, row.VoucherCount);
-            Assert.Equal("银卡", row.BrandLevels["测试品牌"]);
+            Assert.Equal("银卡", row.BrandLevels["42"]);
         }
         finally
         {

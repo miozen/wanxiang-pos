@@ -35,8 +35,10 @@ public static class MemberXlsx
         XlsxExport.Write(path, view.SheetName, view.Headers, rows, validations);
     }
 
-    public static List<MemberImportRow> ReadImportRows(string path)
+    public static List<MemberImportRow> ReadImportRows(string path, MemberCatalogView catalog)
     {
+        var brandNameToId = catalog.Brands.ToDictionary(x => x.Name, x => x.Id, StringComparer.Ordinal);
+
         using var stream = File.OpenRead(path);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
 
@@ -93,7 +95,11 @@ public static class MemberXlsx
                 var level = Get(row, pair.Key);
                 if (!string.IsNullOrWhiteSpace(level))
                 {
-                    levels[pair.Value] = level;
+                    // 模板列头是品牌名，落库字段 brand 保存品牌 ID；查不到时保留原列名，避免静默丢数据。
+                    var brandKey = brandNameToId.TryGetValue(pair.Value, out var brandId)
+                        ? brandId
+                        : pair.Value;
+                    levels[brandKey] = level;
                 }
             }
 

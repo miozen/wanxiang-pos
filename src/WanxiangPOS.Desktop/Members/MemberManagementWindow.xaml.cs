@@ -293,7 +293,7 @@ public partial class MemberManagementWindow : Window
 
         try
         {
-            var rows = MemberXlsx.ReadImportRows(dialog.FileName);
+            var rows = MemberXlsx.ReadImportRows(dialog.FileName, _catalog);
             var message = await _service.ImportMembersAsync(rows);
             await LoadCoreAsync();
             StatusText.Text = message;
