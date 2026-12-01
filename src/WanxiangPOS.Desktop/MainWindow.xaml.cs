@@ -1,7 +1,9 @@
 using System.Windows;
 using WanxiangPOS.Application.Inventory;
+using WanxiangPOS.Application.Members;
 using WanxiangPOS.Application.System;
 using WanxiangPOS.Desktop.Inventory;
+using WanxiangPOS.Desktop.Members;
 using WanxiangPOS.Desktop.Pos;
 using WanxiangPOS.Desktop.Shell;
 using WanxiangPOS.Domain.Shared;
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
     private readonly AuthenticationService _authenticationService;
     private readonly WanxiangPOS.Application.Goods.GoodsManagementService _goodsService;
     private readonly InventoryManagementService _inventoryService;
+    private readonly MemberManagementService _memberService;
     private readonly UserManagementService _userService;
     private readonly RoleManagementService _roleService;
     private readonly StoreConfigService _storeConfigService;
@@ -30,6 +33,7 @@ public partial class MainWindow : Window
         AuthenticationService authenticationService,
         WanxiangPOS.Application.Goods.GoodsManagementService goodsService,
         InventoryManagementService inventoryService,
+        MemberManagementService memberService,
         UserManagementService userService,
         RoleManagementService roleService,
         StoreConfigService storeConfigService,
@@ -44,6 +48,7 @@ public partial class MainWindow : Window
         _authenticationService = authenticationService;
         _goodsService = goodsService;
         _inventoryService = inventoryService;
+        _memberService = memberService;
         _userService = userService;
         _roleService = roleService;
         _storeConfigService = storeConfigService;
@@ -72,6 +77,9 @@ public partial class MainWindow : Window
             ? Visibility.Visible
             : Visibility.Collapsed;
         InventoryButton.Visibility = authenticated && MenuPermissionPolicy.CanManageInventory(_currentUser)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        MemberButton.Visibility = authenticated && MenuPermissionPolicy.CanManageMembers(_currentUser)
             ? Visibility.Visible
             : Visibility.Collapsed;
         EmployeeButton.Visibility = authenticated && MenuPermissionPolicy.CanManageUsers(_currentUser)
@@ -106,6 +114,12 @@ public partial class MainWindow : Window
     {
         GuardAuthenticated();
         new InventoryManagementWindow(_inventoryService, _currentUser) { Owner = this }.ShowDialog();
+    }
+
+    private void OnMemberClick(object sender, RoutedEventArgs e)
+    {
+        GuardAuthenticated();
+        new MemberManagementWindow(_memberService, _currentUser) { Owner = this }.ShowDialog();
     }
 
     private void OnEmployeeClick(object sender, RoutedEventArgs e)

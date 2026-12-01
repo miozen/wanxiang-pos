@@ -10,6 +10,17 @@ namespace WanxiangPOS.Desktop.Inventory;
 public static class XlsxExport
 {
     public static void Write(string path, string sheetName, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+        => Write(path, sheetName, headers, rows, listValidations: null);
+
+    /// <summary>
+    /// 写出 XLSX，并可为指定列附加中文下拉选项。key 为从 0 开始的列索引。
+    /// </summary>
+    public static void Write(
+        string path,
+        string sheetName,
+        IReadOnlyList<string> headers,
+        IReadOnlyList<IReadOnlyList<string>> rows,
+        IReadOnlyDictionary<int, IReadOnlyList<string>>? listValidations)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
@@ -60,8 +71,42 @@ public static class XlsxExport
         {
             sb.Append(BuildRow(i + 2, rows[i]));
         }
-        sb.Append("</sheetData></worksheet>");
+        sb.Append("</sheetData>");
+        sb.Append(BuildDataValidations(listValidations));
+        sb.Append("</worksheet>");
         WriteEntry(zip, "xl/worksheets/sheet1.xml", sb.ToString());
+    }
+
+    private static string BuildDataValidations(IReadOnlyDictionary<int, IReadOnlyList<string>>? validations)
+    {
+        if (validations is null || validations.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var columns = validations
+            .Select(pair => new
+            {
+                pair.Key,
+                Values = pair.Value.Where(x => !string.IsNullOrWhiteSpace(x)).Select(Escape).ToList()
+            })
+            .Where(x => x.Values.Count > 0)
+            .ToList();
+
+        var sb = new StringBuilder();
+        sb.Append($"<dataValidations count=\"{columns.Count}\">");
+        foreach (var pair in columns)
+        {
+            var values = pair.Values;
+            var column = ColumnName(pair.Key);
+            sb.Append("<dataValidation type=\"list\" allowBlank=\"1\" showErrorMessage=\"1\" " +
+                      "errorTitle=\"会员等级\" error=\"请从列表中选择会员等级\" " +
+                      $"sqref=\"{column}2:{column}1001\">");
+            sb.Append($"<formula1>&quot;{string.Join(',', values)}&quot;</formula1>");
+            sb.Append("</dataValidation>");
+        }
+        sb.Append("</dataValidations>");
+        return sb.ToString();
     }
 
     private static string BuildRow(int rowIndex, IReadOnlyList<string> cells)

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using WanxiangPOS.Application.Abstractions;
+using WanxiangPOS.Application.Members;
 using WanxiangPOS.Application.System;
 using WanxiangPOS.Desktop.Pos;
 using WanxiangPOS.Desktop.Scheduling;
@@ -292,6 +293,7 @@ public partial class App : System.Windows.Application
             _serviceProvider.GetRequiredService<AuthenticationService>(),
             _serviceProvider.GetRequiredService<WanxiangPOS.Application.Goods.GoodsManagementService>(),
             _serviceProvider.GetRequiredService<WanxiangPOS.Application.Inventory.InventoryManagementService>(),
+            _serviceProvider.GetRequiredService<MemberManagementService>(),
             _serviceProvider.GetRequiredService<UserManagementService>(),
             _serviceProvider.GetRequiredService<RoleManagementService>(),
             _serviceProvider.GetRequiredService<StoreConfigService>(),

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WanxiangPOS.Domain.Goods;
 using WanxiangPOS.Domain.Inventory;
+using WanxiangPOS.Domain.Members;
 using WanxiangPOS.Domain.Shared;
 using WanxiangPOS.Domain.System;
 
@@ -27,6 +28,21 @@ public sealed class WanxiangDbContext : DbContext
     public DbSet<ProductCombo> ProductCombos => Set<ProductCombo>();
     public DbSet<SkuLevelPrice> SkuLevelPrices => Set<SkuLevelPrice>();
     public DbSet<MemberLevel> MemberLevels => Set<MemberLevel>();
+
+    // P2.4 会员档案
+    public DbSet<MemberProfile> Members => Set<MemberProfile>();
+    public DbSet<MemberBrandLevel> MemberBrandLevels => Set<MemberBrandLevel>();
+    public DbSet<MemberLog> MemberLogs => Set<MemberLog>();
+    public DbSet<MemberMerge> MemberMerges => Set<MemberMerge>();
+
+    // P2.4 兼容最小表：供删除守卫、导入发券、合并与订单依赖复刻使用。
+    public DbSet<MemberCoupon> MemberCoupons => Set<MemberCoupon>();
+    public DbSet<RechargeOrder> RechargeOrders => Set<RechargeOrder>();
+    public DbSet<MemberQuantityRight> MemberQuantityRights => Set<MemberQuantityRight>();
+    public DbSet<MemberAmountRight> MemberAmountRights => Set<MemberAmountRight>();
+    public DbSet<MemberTargetPlan> MemberTargetPlans => Set<MemberTargetPlan>();
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderItem> SalesOrderItems => Set<SalesOrderItem>();
 
     // P2.3 库存 / 盘点 / 流水
     public DbSet<InventoryDoc> InventoryDocs => Set<InventoryDoc>();
@@ -446,6 +462,184 @@ public sealed class WanxiangDbContext : DbContext
             entity.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").IsRequired();
 
             entity.HasOne<Product>().WithMany().HasForeignKey(x => x.SkuId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ---- P2.4 会员档案 ----
+
+        modelBuilder.Entity<MemberProfile>(entity =>
+        {
+            entity.ToTable("member_profile");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.Code).HasColumnName("code").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Type).HasColumnName("type").HasMaxLength(10).IsRequired();
+            entity.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Balance).HasColumnName("balance").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.Coupon).HasColumnName("coupon").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.Province).HasColumnName("province").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.City).HasColumnName("city").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.District).HasColumnName("district").HasMaxLength(24).IsRequired();
+            entity.Property(x => x.Address).HasColumnName("address").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.ConsumeAmount).HasColumnName("consume_amount").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.ConsumeCoupon).HasColumnName("consume_coupon").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.ConsumeTimes).HasColumnName("consume_times").IsRequired();
+            entity.Property(x => x.CancelTimes).HasColumnName("cancel_times").IsRequired();
+            entity.Property(x => x.Remark).HasColumnName("remark").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.Deleted).HasColumnName("deleted").HasColumnType("INTEGER").IsRequired();
+            entity.Property(x => x.CreateBy).HasColumnName("create_by").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.UpdateBy).HasColumnName("update_by").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.UpdateTime).HasColumnName("update_time").HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.LegacyLevelId).HasColumnName("legacy_level_id");
+            entity.Property(x => x.LastVisitTime).HasColumnName("last_visit_time").HasColumnType("TEXT");
+            entity.Property(x => x.MergedToMemberId).HasColumnName("merged_to_member_id");
+            entity.Property(x => x.MergedTime).HasColumnName("merged_time").HasColumnType("TEXT");
+            entity.HasIndex(x => x.Code).HasDatabaseName("ix_member_profile_code");
+            entity.HasIndex(x => x.Phone).HasDatabaseName("ix_member_profile_phone");
+            entity.HasIndex(x => x.UpdateTime).HasDatabaseName("ix_member_profile_update_time");
+        });
+
+        modelBuilder.Entity<MemberBrandLevel>(entity =>
+        {
+            entity.ToTable("member_brand_level");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.Property(x => x.Brand).HasColumnName("brand").HasMaxLength(50).IsRequired();
+            entity.Property(x => x.LevelCode).HasColumnName("level_code").HasMaxLength(50).IsRequired();
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.UpdateTime).HasColumnName("update_time").HasColumnType("TEXT").IsRequired();
+            entity.HasIndex(x => new { x.MemberId, x.Brand }).IsUnique().HasDatabaseName("uk_member_brand_level");
+        });
+
+        modelBuilder.Entity<MemberLog>(entity =>
+        {
+            entity.ToTable("member_log");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_member_log_member");
+            entity.Property(x => x.MemberName).HasColumnName("member_name").HasMaxLength(64);
+            entity.Property(x => x.MemberPhone).HasColumnName("member_phone").HasMaxLength(20);
+            entity.Property(x => x.Type).HasColumnName("type").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.OperateType).HasColumnName("operate_type").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.AfterAmount).HasColumnName("after_amount").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.Remark).HasColumnName("remark").HasMaxLength(255);
+            entity.Property(x => x.CreateBy).HasColumnName("create_by").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+            entity.HasIndex(x => new { x.MemberId, x.Type, x.CreateTime }).HasDatabaseName("ix_member_log_type_time");
+            entity.Property(x => x.OrderNo).HasColumnName("order_no").HasMaxLength(64);
+            entity.Property(x => x.RealAmount).HasColumnName("real_amount").HasColumnType("INTEGER").HasConversion(moneyConverter);
+        });
+
+        modelBuilder.Entity<MemberMerge>(entity =>
+        {
+            entity.ToTable("member_merge");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MergeNo).HasColumnName("merge_no").HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.MergeNo).IsUnique().HasDatabaseName("uk_member_merge_no");
+            entity.Property(x => x.SourceMemberId).HasColumnName("source_member_id").IsRequired();
+            entity.HasIndex(x => x.SourceMemberId).IsUnique().HasDatabaseName("uk_member_merge_source");
+            entity.Property(x => x.TargetMemberId).HasColumnName("target_member_id").IsRequired();
+            entity.HasIndex(x => new { x.TargetMemberId, x.CreateTime }).HasDatabaseName("ix_member_merge_target_time");
+            entity.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.SourceBalanceBefore).HasColumnName("source_balance_before").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.TargetBalanceBefore).HasColumnName("target_balance_before").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.TransferredBalance).HasColumnName("transferred_balance").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.TransferredUnusedCouponCount).HasColumnName("transferred_unused_coupon_count").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.OperatorName).HasColumnName("operator_name").HasMaxLength(64).IsRequired();
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+            entity.Property(x => x.CompleteTime).HasColumnName("complete_time").HasColumnType("TEXT");
+        });
+
+        modelBuilder.Entity<MemberCoupon>(entity =>
+        {
+            entity.ToTable("member_coupon");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_member_coupon_member");
+            entity.Property(x => x.RuleId).HasColumnName("rule_id").IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(20).IsRequired();
+            entity.Property(x => x.GetTime).HasColumnName("get_time").HasColumnType("TEXT").IsRequired();
+        });
+
+        modelBuilder.Entity<RechargeOrder>(entity =>
+        {
+            entity.ToTable("recharge_order");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.OrderNo).HasColumnName("order_no").HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.OrderNo).IsUnique().HasDatabaseName("uk_recharge_order_no");
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_recharge_order_member");
+            entity.Property(x => x.Type).HasColumnName("type").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Amount).HasColumnName("amount").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.GiftCoupon).HasColumnName("gift_coupon").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.RealAmount).HasColumnName("real_amount").HasColumnType("INTEGER").HasConversion(moneyConverter).IsRequired();
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Remark).HasColumnName("remark").HasMaxLength(255);
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+        });
+
+        modelBuilder.Entity<MemberQuantityRight>(entity =>
+        {
+            entity.ToTable("member_quantity_right");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_member_quantity_right_member");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        });
+
+        modelBuilder.Entity<MemberAmountRight>(entity =>
+        {
+            entity.ToTable("member_amount_right");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_member_amount_right_member");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        });
+
+        modelBuilder.Entity<MemberTargetPlan>(entity =>
+        {
+            entity.ToTable("member_target_plan");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_member_target_plan_member");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+        });
+
+        modelBuilder.Entity<SalesOrder>(entity =>
+        {
+            entity.ToTable("sales_order");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.OrderNo).HasColumnName("order_no").HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.OrderNo).IsUnique().HasDatabaseName("uk_sales_order_no");
+            entity.Property(x => x.MemberId).HasColumnName("member_id").IsRequired();
+            entity.HasIndex(x => x.MemberId).HasDatabaseName("ix_sales_order_member");
+            entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
+            entity.Property(x => x.CreateTime).HasColumnName("create_time").HasColumnType("TEXT").IsRequired();
+        });
+
+        modelBuilder.Entity<SalesOrderItem>(entity =>
+        {
+            entity.ToTable("sales_order_item");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id").ValueGeneratedOnAdd();
+            entity.Property(x => x.OrderNo).HasColumnName("order_no").HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.OrderNo).HasDatabaseName("ix_sales_order_item_no");
+            entity.Property(x => x.GoodsId).HasColumnName("goods_id").IsRequired();
+            entity.Property(x => x.GoodsName).HasColumnName("goods_name").HasMaxLength(255).IsRequired();
+            entity.Property(x => x.Quantity).HasColumnName("quantity").HasColumnType("INTEGER").HasConversion(qtyConverter).IsRequired();
+            entity.Property(x => x.ReturnQuantity).HasColumnName("return_quantity").HasColumnType("INTEGER").HasConversion(qtyConverter).IsRequired();
         });
 
         modelBuilder.Entity<InventoryDoc>(entity =>

@@ -32,4 +32,11 @@ public static class MenuPermissionPolicy
     public static bool CanManageInventory(CurrentUserSession session) =>
         session.HasPermission(PermissionCatalog.GoodsView) ||
         session.HasPermission(PermissionCatalog.GoodsEdit);
+
+    /// <summary>P2.4：会员档案菜单按会员权限码联动。</summary>
+    public static bool CanManageMembers(CurrentUserSession session) =>
+        session.HasPermission(PermissionCatalog.MemberView) ||
+        session.HasPermission(PermissionCatalog.MemberAdd) ||
+        session.HasPermission(PermissionCatalog.MemberEdit) ||
+        session.HasPermission(PermissionCatalog.MemberDelete);
 }

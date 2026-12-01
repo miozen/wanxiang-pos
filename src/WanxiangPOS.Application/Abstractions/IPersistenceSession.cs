@@ -1,5 +1,6 @@
 using WanxiangPOS.Domain.Goods;
 using WanxiangPOS.Domain.Inventory;
+using WanxiangPOS.Domain.Members;
 using WanxiangPOS.Domain.System;
 
 namespace WanxiangPOS.Application.Abstractions;
@@ -84,6 +85,37 @@ public interface IPersistenceSession : IAsyncDisposable
     Task<MemberLevel?> FindMemberLevelByIdAsync(long id, CancellationToken ct = default);
     Task AddMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
     Task RemoveMemberLevelAsync(MemberLevel level, CancellationToken ct = default);
+
+    // P2.4 会员档案
+    Task<List<MemberProfile>> ListMembersAsync(CancellationToken ct = default);
+    Task<List<MemberProfile>> FindMembersByIdsAsync(IReadOnlyCollection<long> ids, CancellationToken ct = default);
+    Task<MemberProfile?> FindMemberByIdAsync(long id, CancellationToken ct = default);
+    Task<MemberProfile?> FindMemberByCodeAsync(string code, CancellationToken ct = default);
+    Task<MemberProfile?> FindMemberByPhoneAsync(string phone, CancellationToken ct = default);
+    Task AddMemberAsync(MemberProfile member, CancellationToken ct = default);
+
+    Task<List<MemberBrandLevel>> ListMemberBrandLevelsAsync(CancellationToken ct = default);
+    Task<List<MemberBrandLevel>> ListMemberBrandLevelsByMemberAsync(long memberId, CancellationToken ct = default);
+    Task AddMemberBrandLevelAsync(MemberBrandLevel level, CancellationToken ct = default);
+    Task RemoveMemberBrandLevelAsync(MemberBrandLevel level, CancellationToken ct = default);
+
+    Task<List<MemberLog>> ListMemberLogsAsync(CancellationToken ct = default);
+    Task AddMemberLogAsync(MemberLog log, CancellationToken ct = default);
+
+    Task<List<MemberMerge>> ListMemberMergesAsync(CancellationToken ct = default);
+    Task<MemberMerge?> FindMemberMergeByNoAsync(string mergeNo, CancellationToken ct = default);
+    Task<MemberMerge?> FindMemberMergeBySourceAsync(long sourceMemberId, CancellationToken ct = default);
+    Task AddMemberMergeAsync(MemberMerge merge, CancellationToken ct = default);
+
+    Task<List<MemberCoupon>> ListMemberCouponsAsync(CancellationToken ct = default);
+    Task AddMemberCouponAsync(MemberCoupon coupon, CancellationToken ct = default);
+    Task<int> TransferUnusedMemberCouponsAsync(long sourceMemberId, long targetMemberId, CancellationToken ct = default);
+    Task<List<RechargeOrder>> ListRechargeOrdersAsync(CancellationToken ct = default);
+    Task<List<MemberQuantityRight>> ListMemberQuantityRightsAsync(CancellationToken ct = default);
+    Task<List<MemberAmountRight>> ListMemberAmountRightsAsync(CancellationToken ct = default);
+    Task<List<MemberTargetPlan>> ListMemberTargetPlansAsync(CancellationToken ct = default);
+    Task<List<SalesOrder>> ListSalesOrdersAsync(CancellationToken ct = default);
+    Task<List<SalesOrderItem>> ListSalesOrderItemsAsync(CancellationToken ct = default);
 
     // P2.3 库存 / 盘点 / 流水
     Task<List<InventoryDoc>> ListInventoryDocsAsync(CancellationToken ct = default);

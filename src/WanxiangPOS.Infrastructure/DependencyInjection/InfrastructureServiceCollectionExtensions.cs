@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using WanxiangPOS.Application.Abstractions;
 using WanxiangPOS.Application.Goods;
 using WanxiangPOS.Application.Inventory;
+using WanxiangPOS.Application.Members;
 using WanxiangPOS.Application.System;
 using WanxiangPOS.Infrastructure.Backup;
 using WanxiangPOS.Infrastructure.Logging;
@@ -54,6 +55,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<BackupOperationService>();
         services.AddSingleton<GoodsManagementService>();
         services.AddSingleton<InventoryManagementService>();
+        services.AddSingleton<MemberManagementService>();
         services.AddSingleton<StartupRuntimeService>();
 
         return services;

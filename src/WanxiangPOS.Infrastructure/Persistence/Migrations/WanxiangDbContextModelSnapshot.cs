@@ -593,6 +593,588 @@ namespace WanxiangPOS.Infrastructure.Persistence.Migrations
                     b.ToTable("turnover_warning_snapshot", (string)null);
                 });
 
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberAmountRight", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_amount_right_member");
+
+                    b.ToTable("member_amount_right", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberBrandLevel", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("brand");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<string>("LevelCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("level_code");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTime>("UpdateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("update_time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId", "Brand")
+                        .IsUnique()
+                        .HasDatabaseName("uk_member_brand_level");
+
+                    b.ToTable("member_brand_level", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberCoupon", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("GetTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("get_time");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<long>("RuleId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("rule_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_coupon_member");
+
+                    b.ToTable("member_coupon", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AfterAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("after_amount");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("CreateBy")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_by");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("MemberName")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("member_name");
+
+                    b.Property<string>("MemberPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("member_phone");
+
+                    b.Property<string>("OperateType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("operate_type");
+
+                    b.Property<string>("OrderNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("order_no");
+
+                    b.Property<long?>("RealAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("real_amount");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remark");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_log_member");
+
+                    b.HasIndex("MemberId", "Type", "CreateTime")
+                        .HasDatabaseName("ix_member_log_type_time");
+
+                    b.ToTable("member_log", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberMerge", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CompleteTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("complete_time");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<string>("MergeNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("merge_no");
+
+                    b.Property<string>("OperatorName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("operator_name");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("reason");
+
+                    b.Property<long>("SourceBalanceBefore")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("source_balance_before");
+
+                    b.Property<long>("SourceMemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("source_member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.Property<long>("TargetBalanceBefore")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("target_balance_before");
+
+                    b.Property<long>("TargetMemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("target_member_id");
+
+                    b.Property<long>("TransferredBalance")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("transferred_balance");
+
+                    b.Property<int>("TransferredUnusedCouponCount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("transferred_unused_coupon_count");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MergeNo")
+                        .IsUnique()
+                        .HasDatabaseName("uk_member_merge_no");
+
+                    b.HasIndex("SourceMemberId")
+                        .IsUnique()
+                        .HasDatabaseName("uk_member_merge_source");
+
+                    b.HasIndex("TargetMemberId", "CreateTime")
+                        .HasDatabaseName("ix_member_merge_target_time");
+
+                    b.ToTable("member_merge", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberProfile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("address");
+
+                    b.Property<long>("Balance")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("balance");
+
+                    b.Property<int>("CancelTimes")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("cancel_times");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("code");
+
+                    b.Property<long>("ConsumeAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("consume_amount");
+
+                    b.Property<long>("ConsumeCoupon")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("consume_coupon");
+
+                    b.Property<int>("ConsumeTimes")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("consume_times");
+
+                    b.Property<long>("Coupon")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("coupon");
+
+                    b.Property<string>("CreateBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_by");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("deleted");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("district");
+
+                    b.Property<DateTime?>("LastVisitTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("last_visit_time");
+
+                    b.Property<long?>("LegacyLevelId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("legacy_level_id");
+
+                    b.Property<DateTime?>("MergedTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("merged_time");
+
+                    b.Property<long?>("MergedToMemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("merged_to_member_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Province")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("province");
+
+                    b.Property<string>("Remark")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remark");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("type");
+
+                    b.Property<string>("UpdateBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("update_by");
+
+                    b.Property<DateTime>("UpdateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("update_time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .HasDatabaseName("ix_member_profile_code");
+
+                    b.HasIndex("Phone")
+                        .HasDatabaseName("ix_member_profile_phone");
+
+                    b.HasIndex("UpdateTime")
+                        .HasDatabaseName("ix_member_profile_update_time");
+
+                    b.ToTable("member_profile", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberQuantityRight", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_quantity_right_member");
+
+                    b.ToTable("member_quantity_right", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.MemberTargetPlan", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_target_plan_member");
+
+                    b.ToTable("member_target_plan", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.RechargeOrder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<long>("GiftCoupon")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("gift_coupon");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("OrderNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("order_no");
+
+                    b.Property<long>("RealAmount")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("real_amount");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("remark");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_recharge_order_member");
+
+                    b.HasIndex("OrderNo")
+                        .IsUnique()
+                        .HasDatabaseName("uk_recharge_order_no");
+
+                    b.ToTable("recharge_order", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.SalesOrder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("create_time");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("OrderNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("order_no");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_sales_order_member");
+
+                    b.HasIndex("OrderNo")
+                        .IsUnique()
+                        .HasDatabaseName("uk_sales_order_no");
+
+                    b.ToTable("sales_order", (string)null);
+                });
+
+            modelBuilder.Entity("WanxiangPOS.Domain.Members.SalesOrderItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("GoodsId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("goods_id");
+
+                    b.Property<string>("GoodsName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("goods_name");
+
+                    b.Property<string>("OrderNo")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("order_no");
+
+                    b.Property<long>("Quantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quantity");
+
+                    b.Property<long>("ReturnQuantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("return_quantity");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderNo")
+                        .HasDatabaseName("ix_sales_order_item_no");
+
+                    b.ToTable("sales_order_item", (string)null);
+                });
+
             modelBuilder.Entity("WanxiangPOS.Domain.System.AppUser", b =>
                 {
                     b.Property<long>("Id")

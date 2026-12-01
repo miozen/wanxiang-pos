@@ -2,9 +2,9 @@
 
 > 简明快照，不复制完整汇报。正式架构见 `docs/ARCHITECTURE.md`，正式迁移契约见 `docs/MIGRATION_CONTRACT.md`。
 
-**快照时间**：2026-12-01（P2.4 会员档案对比清单阶段）
-**当前任务**：P2.4 — 对比清单已完成，等待用户裁决 8 项待确认事项；确认前不编码
-**下一候选任务**：P2.4 编码（待确认）；P3 收银闭环在 P2 完整收口后再进入
+**快照时间**：2026-12-01（P2.4 会员档案编码与验证阶段）
+**当前任务**：P2.4 — 完整迁移编码、测试、自包含发布与启动验证已完成，等待用户人工验收
+**下一候选任务**：P3 收银闭环；须在 P2.4 人工验收通过后再进入
 
 ## 环境与仓库
 
@@ -206,3 +206,17 @@
 - **8 项待确认事项**：P2.4 范围；P4 兼容最小表；手机号校验；卡号唯一性与并发；编辑写回券额；等级字典 seed；已删会员导出；订单依赖的排行/Top20 归属。D-022 下确认前不编码。
 - **本地验证**：本阶段仅文档与只读核查，未执行构建、测试、发布或数据库变更；未修改正式源码。
 - **Git 与 CI**：提交 `9884069` 已通过 SSH 443 推送到 `dev`；GitHub Actions API 最新 5 条记录中尚未出现该 SHA，前次 `3fb6589` 对应 `46563796540` 为 success。若本提交后续触发运行，再补记结论。
+
+---
+
+## P2.4 会员档案 —— 实现与验证快照（2026-12-01）
+
+- **用户裁决（D-026）**：用户确认“按建议的执行”，并明确“先完整迁移旧版已有功能；调整功能与缺陷修正另立清单；这是已有项目的迁移，不是从零设计；除多租户等明确不做项外不预先排除旧版功能”。8 项待确认事项全部按该原则裁决，疑似缺陷统一登记 `docs/POST_MIGRATION_FIX_CANDIDATES.md`，迁移阶段不自行修正。
+- **迁移范围**：完整纳入会员档案 CRUD、删除守卫、品牌等级、模板下载、老会员导入、资产导出、沉睡会员、排行榜、Top20、原始资产流水查询、合并预览/幂等执行；充值/红冲、权益中心与聚合资产权益历史仍留 P4/P5，但不是“不做”。
+- **领域层**：新增 `MemberProfile`、`MemberBrandLevel`、`MemberLog`、`MemberMerge` 与 P3/P4 最小兼容实体族；保留 8 位随机卡号、编辑写回券额、导入累加并复活已删会员、合并来源余额清零并逻辑删除、删除守卫按“非 0”判断等旧版行为；新增 `member.view/add/edit/delete` 权限码与 3 个会员错误码。
+- **应用层**：新增 `MemberManagementService`，所有入口在 Application 层做权限校验；写操作统一走 `SqliteWriteCoordinator`；导入按手机号查重、覆盖品牌等级、固定 `ruleId=1` 发券并写 `IMPORT` 流水；导出包含已删会员；合并按 `merge_no` 幂等、转移未用券、写双向 `BALANCE/MERGE` 流水。
+- **基础设施**：增量迁移 `20261201111500_P24MemberProfile` 只创建会员主档/品牌等级/流水/合并审计及 7 张 P3/P4 最小兼容表；不重建 P1/P2.x 既有表，不覆盖门店档案和用户数据；金额 `INTEGER` ×100，时间 `TEXT`，保留唯一索引与查询索引。新增 `FindMembersByIdsAsync` 跟踪查询，修复逻辑删除误用 `AsNoTracking` 导致删除标记未持久化的问题。
+- **桌面界面**：主窗口新增“会员档案”按钮并按会员权限码联动；新增 `MemberManagementWindow`（会员档案/资产流水/沉睡与排行/会员合并 4 页）、`MemberEditorWindow`（动态品牌等级下拉与旧版前端手机号正则）、`MemberProfileWindow`（全景画像 + Top20 + 原始流水）、`MemberXlsx`（模板/导出 xlsx，动态品牌列带中文等级下拉）。UI 按 D-025 使用当前 WPF 统一风格，操作路径与信息项完整。
+- **本地验证**：`dotnet build WanxiangPOS.sln -c Release` 0 警告 0 错误；全量自动化测试 **106/106 通过**（Domain 48、Integration 36、Desktop 22）。新增用例覆盖 Domain 规则、Application 权限边界、删除守卫顺序、导入累加/复活/发券、导出含已删会员、合并幂等与双向流水、SQLite 迁移保留既有数据、WPF XAML 加载与 Excel 模板往返。
+- **自包含验证**：`win-x64 --self-contained true` 发布到 `D:\30_Data\WanxiangPOS-Dev\test\p24-publish` 成功。冒烟期间两个启动实例竞争同一互斥锁，其中一个退出码 2 且报告 `BlockedBySingleInstance=true`，另一个正常启动：`CurrentMigration=20261201111500_P24MemberProfile`、`AdminUserCreated=true`、`WasStoreProfileBootstrapped=true`、`journal_mode=wal`、`synchronous=2`；同目录再次启动退出码 0 且 `WasStoreProfileBootstrapped=false`、`AdminUserCreated=false`、`AdminRoleCreated=false`，二次启动幂等通过。`p24-data/logs/wanxiang-20261201.log` 未出现 Error/Fatal/Unhandled Exception。
+- **Git 与 CI**：本轮 D-026、P2.4 编码/迁移/测试/文档提交与 SSH 443 推送、GitHub Actions 核实结果待补记。
