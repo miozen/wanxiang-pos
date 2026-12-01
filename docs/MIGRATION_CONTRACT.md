@@ -206,3 +206,6 @@ P2.3 库存/盘点/流水的逐项对比清单见 `docs/P23_INVENTORY_MAPPING.md
 - Application 用例：`InventoryManagementService` 覆盖入库/WMA、盘点/int 截断、报损/CAS、手工改库存写 `MANUAL` 流水、流水查询（无权限校验）、进销存财报、周转预警与 30 天快照趋势。
 - WPF 界面：主窗口独立"进销存管理"菜单，内含入库/盘点/报损/库存流水/进销存财报/周转预警/手工改库存 7 个页面；按当前 WPF 统一风格组织，操作路径与信息完整即可，颜色/样式/文字不要求逐字复刻（D-025）。Excel 导出 Sheet 名与列名按旧版保留。
 - 唯一获许可的行为变更：手工改库存写 `MANUAL` 流水（D-024），其余按旧版复刻。
+
+### 9.7 P2.4 会员档案对比清单（待确认）
+P2.4 会员档案的逐项对比清单见 `docs/P24_MEMBER_PROFILE_MAPPING.md`，覆盖 `ums_member` / `ums_member_brand_level` / `ums_member_log` / `ums_member_merge` 字段映射、真实备份等级码核对、CRUD/删除守卫/导入导出/合并/沉睡/排行/Top20/权限/界面操作路径及 P3/P4 边界。该清单列出 8 项待用户裁决事项；按 D-022，用户确认前不得编码。确认后再在本契约补充正式字段映射与实现落点。
