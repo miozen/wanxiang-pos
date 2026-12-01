@@ -162,6 +162,10 @@ public partial class MemberManagementWindow : Window
             return;
         }
 
+        // 清空选中，保证再次点选同一候选仍能触发定位。
+        _suppressQuickSelection = true;
+        QuickCandidatesList.SelectedItem = null;
+        _suppressQuickSelection = false;
         QuickCandidatePopup.IsOpen = false;
         CodeFilterBox.Text = option.Code;
         NameFilterBox.Text = string.Empty;
