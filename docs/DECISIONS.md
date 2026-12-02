@@ -204,3 +204,17 @@
 - 影响：P2.4 对比清单 8 项按本决策落地；后续发现的优化/缺陷候选统一进入独立清单，迁移阶段不自行修正。
 - 状态：已确认并生效（2026-12-01）。
 - 落地记录：P2.4 已按本决策完成完整迁移编码与验证；候选修正项保持在 `docs/POST_MIGRATION_FIX_CANDIDATES.md`，未混入迁移实现。
+
+## D-027 — P3 普通收银交易闭环对比清单 9 项裁决（用户确认）
+- 用户确认（2026-12-02）：对 `docs/P3_POS_CHECKOUT_MAPPING.md` 第 8 节 9 项待裁决事项逐项裁决，落地如下：
+  1. **购物车与挂单持久化形态：确认技术适配**。旧版购物车为前端内存、挂单为 `localStorage`；新版改为 WPF 进程内购物车 + 本地数据目录持久化挂单，业务行为 1:1，UI 不逐字复刻（D-025）。
+  2. **订单状态机取值：新版完整枚举 + 大小写不一致保留**。按旧版完整复刻 `UNPAID/PAID/PARTIAL_REFUNDED/REFUNDED/CLOSED` 及历史码 `RETURN`；字典键 `orderStatus` / `OrderStatus` 大小写不一致作为旧版既有事实保留（D-026 完整复刻原则）。
+  3. **D-02 修复力度：按 P3 落地**。`maxAllowedManual = max(0, memberAmount - voucherDeduct)` 与满减规则 `0 < discountAmount <= thresholdAmount` 校验按 D-012 在 P3 计价/规则侧实现。
+  4. **支付方式枚举全集：全量纳入**。`CASH/BALANCE/AGGREGATE` 三类 + `pay_tag` 全集 `NONGXIN/WECHAT/ALIPAY/ABC/WEIDIAN`，保留 `pay_method_name` 名称解析三级兜底（paySubTag 字典 → pos_payment_method → 其他渠道(code)）。
+  5. **退款原因字段：新增字段（获许可的产品变更）**。旧版 `oms_order` / 明细 / 字典全库无退款原因字段，用户决定新版新增退款原因采集与存储。此为与旧版的显式差异，不属"精简"，按 D-022 经用户明确许可，须在实现与人工验收清单中标注。
+  6. **客显展示细节：按旧版完整复制并纳入 P3**。STANDBY / CASHIER / SUCCESS 三态展示字段、购物车镜像、满减门槛提示、支付优先级面板、`PAY_SUCCESS` 3 秒回 STANDBY，以及 `customer_display` 配置四项（welcomeText/promoThreshold/promoTemplate/paymentCodes）全部纳入 P3。
+  7. **订单日志与库存/资金流水：纳入 P3**。复刻 `oms_order_log`（`SETTLE_SUCCESS`，含 payMethods/finalPay/totalPaid/change）、销售扣库与退款回库写 `gms_inventory_doc`（复用 P2.3 `inventory_doc`，不另起两套）、收银写 `gms_member_transaction`（`CONSUME` / `REFUND`）。
+  8. **延迟提货归属：纳入 P4**。`POST /pos/deferred-quantity/settle` 不在 P3 实现，随 P4 权益提货一并处理；P3 仅在 `CheckoutOrchestrator` 结算边界保留接入预留，不做延迟提货用例与界面（D-013 预留接入、D-026 不预先排除旧版功能）。
+  9. **真机外设验收时点：P3 不启动实机联调**。小票/钱箱/扫码枪/副屏真机验收继续延后至对应业务阶段与上线前必完（D-015 / D-016）。
+- 影响：P3 对比清单已获用户确认，按 D-022 可进入编码；第 5 项退款原因字段为新增产品变更，须在 P3 实现落点与人工验收清单中显式标注为差异。
+- 状态：已确认并生效（2026-12-02）。
